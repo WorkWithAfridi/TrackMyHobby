@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
+import '../widgets/hobby_name_dialog.dart';
 import 'hobby_detail_page.dart';
 import 'settings_page.dart';
 
@@ -85,8 +86,10 @@ class HomePage extends GetView<HobbyController> {
                         if (!context.mounted) return;
                         await Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                HobbyDetailPage(hobbyName: summary.hobby.name),
+                            builder: (_) => HobbyDetailPage(
+                              hobbyId: summary.hobby.id,
+                              hobbyName: summary.hobby.name,
+                            ),
                           ),
                         );
                       },
@@ -122,15 +125,6 @@ class HomePage extends GetView<HobbyController> {
                                     ),
                                   ),
                                   _TodayBadge(doneToday: doneToday),
-                                  const SizedBox(width: 8),
-                                  IconButton(
-                                    tooltip: 'Delete hobby',
-                                    onPressed: () => _confirmDelete(
-                                      context,
-                                      summary.hobby.id,
-                                    ),
-                                    icon: const Icon(Icons.delete_outline),
-                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
@@ -190,68 +184,16 @@ class HomePage extends GetView<HobbyController> {
   }
 
   Future<void> _showAddDialog(BuildContext context) async {
-    final textController = TextEditingController();
-    await showDialog<void>(
+    final hobbyName = await showHobbyNameDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Create hobby'),
-          content: TextField(
-            controller: textController,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              hintText: 'e.g., Guitar practice',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) {
-              controller.addHobby(textController.text);
-              Navigator.of(context).pop();
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                controller.addHobby(textController.text);
-                Navigator.of(context).pop();
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmDelete(BuildContext context, int hobbyId) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Delete hobby?'),
-          content: const Text(
-            'This removes all logs for this hobby from local storage.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.tonal(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
+      title: 'Create hobby',
+      subtitle: 'Give your habit a clear name to start tracking.',
+      confirmLabel: 'Create',
+      icon: Icons.add_circle_outline,
     );
 
-    if (shouldDelete == true) {
-      await controller.removeHobby(hobbyId);
+    if (hobbyName != null) {
+      await controller.addHobby(hobbyName);
     }
   }
 }

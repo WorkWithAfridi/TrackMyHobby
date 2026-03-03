@@ -74,6 +74,18 @@ class DatabaseService {
     await _database.delete('hobbies', where: 'id = ?', whereArgs: [hobbyId]);
   }
 
+  Future<void> updateHobbyName({
+    required int hobbyId,
+    required String name,
+  }) async {
+    await _database.update(
+      'hobbies',
+      {'name': name.trim()},
+      where: 'id = ?',
+      whereArgs: [hobbyId],
+    );
+  }
+
   Future<void> clearAllData() async {
     await _database.transaction((txn) async {
       await txn.delete('hobby_logs');
@@ -114,5 +126,57 @@ class DatabaseService {
     );
 
     return rows.map((row) => row['date_key'] as String).toSet();
+  }
+
+  Future<Map<String, Object?>> exportSnapshot() async {
+    final hobbies = await _database.query('hobbies', orderBy: 'id ASC');
+    final logs = await _database.query('hobby_logs', orderBy: 'id ASC');
+
+    return {
+      'version': 1,
+      'exported_at': DateTime.now().toIso8601String(),
+      'hobbies': hobbies,
+      'logs': logs,
+    };
+  }
+
+  Future<void> importSnapshot(Map<String, dynamic> snapshot) async {
+    final rawHobbies = snapshot['hobbies'];
+    final rawLogs = snapshot['logs'];
+    if (rawHobbies is! List || rawLogs is! List) {
+      throw const FormatException(
+        'Invalid backup format: expected hobbies and logs lists.',
+      );
+    }
+
+    final hobbies = rawHobbies.cast<Map>().map((e) {
+      return {
+        'id': e['id'] as int,
+        'name': e['name'] as String,
+        'created_at': e['created_at'] as String,
+      };
+    }).toList();
+
+    final logs = rawLogs.cast<Map>().map((e) {
+      return {
+        'id': e['id'] as int,
+        'hobby_id': e['hobby_id'] as int,
+        'date_key': e['date_key'] as String,
+        'completed': e['completed'] as int,
+      };
+    }).toList();
+
+    await _database.transaction((txn) async {
+      await txn.delete('hobby_logs');
+      await txn.delete('hobbies');
+
+      for (final hobby in hobbies) {
+        await txn.insert('hobbies', hobby);
+      }
+
+      for (final log in logs) {
+        await txn.insert('hobby_logs', log);
+      }
+    });
   }
 }

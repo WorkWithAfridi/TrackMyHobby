@@ -1,6 +1,6 @@
 {
-    "name": "trackmyhobby",
-    "short_name": "trackmyhobby",
+    "name": "Track My Hobby",
+    "short_name": "Track My Hobby",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

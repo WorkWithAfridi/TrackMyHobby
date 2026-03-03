@@ -112,6 +112,23 @@ class HobbyController extends GetxController {
 
   Future<void> removeHobby(int hobbyId) async {
     await _databaseService.deleteHobby(hobbyId);
+    if (_selectedHobbyId == hobbyId) {
+      _selectedHobbyId = null;
+      selectedCompletions.clear();
+      selectedInsight.value = const HobbyInsight(
+        totalCompletions: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+      );
+    }
+    await loadHobbies();
+  }
+
+  Future<void> renameHobby({required int hobbyId, required String name}) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+
+    await _databaseService.updateHobbyName(hobbyId: hobbyId, name: trimmed);
     await loadHobbies();
   }
 

@@ -3,12 +3,33 @@ import 'package:get/get.dart';
 
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
+import '../widgets/hobby_name_dialog.dart';
 import '../widgets/year_month_heatmap.dart';
 
-class HobbyDetailPage extends GetView<HobbyController> {
-  const HobbyDetailPage({super.key, required this.hobbyName});
+class HobbyDetailPage extends StatefulWidget {
+  const HobbyDetailPage({
+    super.key,
+    required this.hobbyId,
+    required this.hobbyName,
+  });
 
+  final int hobbyId;
   final String hobbyName;
+
+  @override
+  State<HobbyDetailPage> createState() => _HobbyDetailPageState();
+}
+
+class _HobbyDetailPageState extends State<HobbyDetailPage> {
+  late String _hobbyName;
+  late HobbyController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _hobbyName = widget.hobbyName;
+    _controller = Get.find<HobbyController>();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,16 +37,30 @@ class HobbyDetailPage extends GetView<HobbyController> {
     final currentYear = today.year;
 
     return Scaffold(
-      appBar: AppBar(title: Text(hobbyName)),
+      appBar: AppBar(
+        title: Text(_hobbyName),
+        actions: [
+          IconButton(
+            tooltip: 'Edit hobby',
+            onPressed: _showEditDialog,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            tooltip: 'Delete hobby',
+            onPressed: _confirmDelete,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
       body: Obx(() {
-        final insight = controller.selectedInsight.value;
-        final todayCompleted = controller.isCompleted(today);
+        final insight = _controller.selectedInsight.value;
+        final todayCompleted = _controller.isCompleted(today);
         final thisYear = _completionsForYear(
-          controller.selectedCompletions.toSet(),
+          _controller.selectedCompletions.toSet(),
           currentYear,
         );
-        final last30 = controller.completionsInLastDays(
-          controller.selectedCompletions.toSet(),
+        final last30 = _controller.completionsInLastDays(
+          _controller.selectedCompletions.toSet(),
           30,
         );
 
@@ -34,7 +69,7 @@ class HobbyDetailPage extends GetView<HobbyController> {
           children: [
             _TopPanel(
               todayCompleted: todayCompleted,
-              onToggleToday: () => controller.toggleDay(today),
+              onToggleToday: () => _controller.toggleDay(today),
               todayLabel: AppDate.prettyLabel(today),
               currentStreak: insight.currentStreak,
               longestStreak: insight.longestStreak,
@@ -63,13 +98,59 @@ class HobbyDetailPage extends GetView<HobbyController> {
             const SizedBox(height: 12),
             YearMonthHeatmap(
               year: currentYear,
-              completionKeys: controller.selectedCompletions.toSet(),
-              onDateTap: controller.toggleDay,
+              completionKeys: _controller.selectedCompletions.toSet(),
+              onDateTap: _controller.toggleDay,
             ),
           ],
         );
       }),
     );
+  }
+
+  Future<void> _showEditDialog() async {
+    final nextName = await showHobbyNameDialog(
+      context: context,
+      title: 'Edit hobby',
+      subtitle: 'Update the hobby title shown across your dashboard.',
+      confirmLabel: 'Save',
+      icon: Icons.edit_outlined,
+      initialValue: _hobbyName,
+    );
+
+    if (nextName == null) return;
+    await _controller.renameHobby(hobbyId: widget.hobbyId, name: nextName);
+    if (!mounted) return;
+    setState(() => _hobbyName = nextName);
+  }
+
+  Future<void> _confirmDelete() async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete hobby?'),
+          content: const Text(
+            'This removes all logs for this hobby from local storage.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.tonal(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete == true) {
+      await _controller.removeHobby(widget.hobbyId);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    }
   }
 
   int _completionsForYear(Set<String> keys, int year) {
