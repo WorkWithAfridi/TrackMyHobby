@@ -34,7 +34,7 @@ class SettingsController extends GetxController {
   ];
 
   final selectedThemeId = palettes.first.id.obs;
-  final themeMode = ThemeMode.system.obs;
+  final themeMode = ThemeMode.light.obs;
 
   ThemePalette get selectedPalette {
     return palettes.firstWhere(
@@ -112,7 +112,7 @@ class SettingsController extends GetxController {
       case 'dark':
         return ThemeMode.dark;
       default:
-        return ThemeMode.system;
+        return ThemeMode.light;
     }
   }
 

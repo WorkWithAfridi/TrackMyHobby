@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/app_flow_controller.dart';
+import '../utils/app_assets.dart';
 import 'home_page.dart';
 import 'onboarding_page.dart';
 
@@ -66,15 +67,16 @@ class _SplashPageState extends State<SplashPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                width: 96,
+                height: 96,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
+                  shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.track_changes,
-                  size: 48,
-                  color: Colors.white,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: Image.asset(AppAssets.brandIcon, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(height: 16),
