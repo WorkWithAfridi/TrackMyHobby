@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'controllers/app_flow_controller.dart';
 import 'controllers/hobby_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'data/database_service.dart';
-import 'views/home_page.dart';
+import 'views/splash_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +14,12 @@ void main() async {
 
   final settingsController = SettingsController();
   await settingsController.init();
+  final appFlowController = AppFlowController();
+  await appFlowController.init();
 
   Get.put(databaseService, permanent: true);
   Get.put(settingsController, permanent: true);
+  Get.put(appFlowController, permanent: true);
   Get.put(HobbyController(databaseService), permanent: true);
 
   runApp(const MyApp());
@@ -33,7 +37,7 @@ class MyApp extends GetView<SettingsController> {
         themeMode: controller.themeMode.value,
         theme: controller.buildTheme(Brightness.light),
         darkTheme: controller.buildTheme(Brightness.dark),
-        home: const HomePage(),
+        home: const SplashPage(),
       );
     });
   }
