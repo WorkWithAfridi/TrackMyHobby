@@ -16,6 +16,7 @@ void main() async {
   await settingsController.init();
   final appFlowController = AppFlowController();
   await appFlowController.init();
+  await appFlowController.ensureDefaultHobbies(databaseService);
 
   Get.put(databaseService, permanent: true);
   Get.put(settingsController, permanent: true);

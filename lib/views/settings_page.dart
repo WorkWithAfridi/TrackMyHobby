@@ -341,6 +341,7 @@ class SettingsPage extends GetView<SettingsController> {
     hobbiesSheet.appendRow([
       ex.TextCellValue('id'),
       ex.TextCellValue('name'),
+      ex.TextCellValue('description'),
       ex.TextCellValue('created_at'),
     ]);
     logsSheet.appendRow([
@@ -357,6 +358,7 @@ class SettingsPage extends GetView<SettingsController> {
       hobbiesSheet.appendRow([
         ex.IntCellValue(_toInt(row['id'])),
         ex.TextCellValue('${row['name']}'),
+        ex.TextCellValue('${row['description'] ?? ''}'),
         ex.TextCellValue('${row['created_at']}'),
       ]);
     }
@@ -394,7 +396,8 @@ class SettingsPage extends GetView<SettingsController> {
       hobbies.add({
         'id': _toInt(_cellValue(row, 0)),
         'name': '${_cellValue(row, 1)}',
-        'created_at': '${_cellValue(row, 2)}',
+        'description': '${_cellValue(row, 2) ?? ''}',
+        'created_at': '${_cellValue(row, 3)}',
       });
     }
 

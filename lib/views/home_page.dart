@@ -89,6 +89,7 @@ class HomePage extends GetView<HobbyController> {
                             builder: (_) => HobbyDetailPage(
                               hobbyId: summary.hobby.id,
                               hobbyName: summary.hobby.name,
+                              hobbyDescription: summary.hobby.description,
                             ),
                           ),
                         );
@@ -184,7 +185,7 @@ class HomePage extends GetView<HobbyController> {
   }
 
   Future<void> _showAddDialog(BuildContext context) async {
-    final hobbyName = await showHobbyNameDialog(
+    final result = await showHobbyNameDialog(
       context: context,
       title: 'Create hobby',
       subtitle: 'Give your habit a clear name to start tracking.',
@@ -192,8 +193,11 @@ class HomePage extends GetView<HobbyController> {
       icon: Icons.add_circle_outline,
     );
 
-    if (hobbyName != null) {
-      await controller.addHobby(hobbyName);
+    if (result != null) {
+      await controller.addHobby(
+        name: result.name,
+        description: result.description,
+      );
     }
   }
 }

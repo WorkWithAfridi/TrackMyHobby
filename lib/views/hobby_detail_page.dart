@@ -11,10 +11,12 @@ class HobbyDetailPage extends StatefulWidget {
     super.key,
     required this.hobbyId,
     required this.hobbyName,
+    required this.hobbyDescription,
   });
 
   final int hobbyId;
   final String hobbyName;
+  final String hobbyDescription;
 
   @override
   State<HobbyDetailPage> createState() => _HobbyDetailPageState();
@@ -22,12 +24,14 @@ class HobbyDetailPage extends StatefulWidget {
 
 class _HobbyDetailPageState extends State<HobbyDetailPage> {
   late String _hobbyName;
+  late String _hobbyDescription;
   late HobbyController _controller;
 
   @override
   void initState() {
     super.initState();
     _hobbyName = widget.hobbyName;
+    _hobbyDescription = widget.hobbyDescription;
     _controller = Get.find<HobbyController>();
   }
 
@@ -78,16 +82,21 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
               last30DaysCount: last30,
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Text(
-                  '$currentYear Calendar Heatmap',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
+            Text(
+              '$currentYear Calendar Heatmap',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
+            if (_hobbyDescription.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                _hobbyDescription,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               'Each month has its own calendar grid. Tap any past day to toggle completion.',
@@ -108,19 +117,27 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
   }
 
   Future<void> _showEditDialog() async {
-    final nextName = await showHobbyNameDialog(
+    final result = await showHobbyNameDialog(
       context: context,
       title: 'Edit hobby',
       subtitle: 'Update the hobby title shown across your dashboard.',
       confirmLabel: 'Save',
       icon: Icons.edit_outlined,
-      initialValue: _hobbyName,
+      initialName: _hobbyName,
+      initialDescription: _hobbyDescription,
     );
 
-    if (nextName == null) return;
-    await _controller.renameHobby(hobbyId: widget.hobbyId, name: nextName);
+    if (result == null) return;
+    await _controller.updateHobby(
+      hobbyId: widget.hobbyId,
+      name: result.name,
+      description: result.description,
+    );
     if (!mounted) return;
-    setState(() => _hobbyName = nextName);
+    setState(() {
+      _hobbyName = result.name;
+      _hobbyDescription = result.description;
+    });
   }
 
   Future<void> _confirmDelete() async {

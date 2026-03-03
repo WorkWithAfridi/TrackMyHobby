@@ -6,7 +6,7 @@ import '../utils/app_date.dart';
 
 class DatabaseService {
   static const _databaseName = 'track_my_hobby.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
 
   Database? _db;
 
@@ -27,6 +27,7 @@ class DatabaseService {
           CREATE TABLE hobbies (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
           )
         ''');
@@ -46,6 +47,13 @@ class DatabaseService {
           'CREATE INDEX idx_hobby_logs_hobby_date ON hobby_logs(hobby_id, date_key)',
         );
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            "ALTER TABLE hobbies ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+          );
+        }
+      },
     );
   }
 
@@ -63,9 +71,10 @@ class DatabaseService {
     return rows.map(Hobby.fromMap).toList();
   }
 
-  Future<int> insertHobby(String name) async {
+  Future<int> insertHobby({required String name, String? description}) async {
     return _database.insert('hobbies', {
       'name': name.trim(),
+      'description': description?.trim() ?? '',
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -74,13 +83,14 @@ class DatabaseService {
     await _database.delete('hobbies', where: 'id = ?', whereArgs: [hobbyId]);
   }
 
-  Future<void> updateHobbyName({
+  Future<void> updateHobby({
     required int hobbyId,
     required String name,
+    String? description,
   }) async {
     await _database.update(
       'hobbies',
-      {'name': name.trim()},
+      {'name': name.trim(), 'description': description?.trim() ?? ''},
       where: 'id = ?',
       whereArgs: [hobbyId],
     );
@@ -153,6 +163,7 @@ class DatabaseService {
       return {
         'id': e['id'] as int,
         'name': e['name'] as String,
+        'description': (e['description'] as String?) ?? '',
         'created_at': e['created_at'] as String,
       };
     }).toList();

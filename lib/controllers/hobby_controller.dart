@@ -102,11 +102,11 @@ class HobbyController extends GetxController {
     loading.value = false;
   }
 
-  Future<void> addHobby(String name) async {
+  Future<void> addHobby({required String name, String? description}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
 
-    await _databaseService.insertHobby(trimmed);
+    await _databaseService.insertHobby(name: trimmed, description: description);
     await loadHobbies();
   }
 
@@ -124,11 +124,19 @@ class HobbyController extends GetxController {
     await loadHobbies();
   }
 
-  Future<void> renameHobby({required int hobbyId, required String name}) async {
+  Future<void> updateHobby({
+    required int hobbyId,
+    required String name,
+    String? description,
+  }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
 
-    await _databaseService.updateHobbyName(hobbyId: hobbyId, name: trimmed);
+    await _databaseService.updateHobby(
+      hobbyId: hobbyId,
+      name: trimmed,
+      description: description,
+    );
     await loadHobbies();
   }
 

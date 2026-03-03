@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 
-Future<String?> showHobbyNameDialog({
+class HobbyDialogResult {
+  const HobbyDialogResult({required this.name, required this.description});
+
+  final String name;
+  final String description;
+}
+
+Future<HobbyDialogResult?> showHobbyNameDialog({
   required BuildContext context,
   required String title,
   required String subtitle,
   required String confirmLabel,
   required IconData icon,
-  String initialValue = '',
+  String initialName = '',
+  String initialDescription = '',
 }) async {
-  return showDialog<String>(
+  return showDialog<HobbyDialogResult>(
     context: context,
     builder: (context) {
       return _HobbyNameDialog(
@@ -16,7 +24,8 @@ Future<String?> showHobbyNameDialog({
         subtitle: subtitle,
         confirmLabel: confirmLabel,
         icon: icon,
-        initialValue: initialValue,
+        initialName: initialName,
+        initialDescription: initialDescription,
       );
     },
   );
@@ -28,38 +37,50 @@ class _HobbyNameDialog extends StatefulWidget {
     required this.subtitle,
     required this.confirmLabel,
     required this.icon,
-    required this.initialValue,
+    required this.initialName,
+    required this.initialDescription,
   });
 
   final String title;
   final String subtitle;
   final String confirmLabel;
   final IconData icon;
-  final String initialValue;
+  final String initialName;
+  final String initialDescription;
 
   @override
   State<_HobbyNameDialog> createState() => _HobbyNameDialogState();
 }
 
 class _HobbyNameDialogState extends State<_HobbyNameDialog> {
-  late final TextEditingController _controller;
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialValue);
+    _nameController = TextEditingController(text: widget.initialName);
+    _descriptionController = TextEditingController(
+      text: widget.initialDescription,
+    );
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _nameController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
   void _submit() {
-    final trimmed = _controller.text.trim();
+    final trimmed = _nameController.text.trim();
     if (trimmed.isEmpty) return;
-    Navigator.of(context).pop(trimmed);
+    Navigator.of(context).pop(
+      HobbyDialogResult(
+        name: trimmed,
+        description: _descriptionController.text.trim(),
+      ),
+    );
   }
 
   @override
@@ -126,15 +147,36 @@ class _HobbyNameDialogState extends State<_HobbyNameDialog> {
               ),
               const SizedBox(height: 14),
               TextField(
-                controller: _controller,
+                controller: _nameController,
                 autofocus: true,
                 textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
+                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: InputDecoration(
                   hintText: 'Hobby name',
                   filled: true,
                   fillColor: theme.colorScheme.surface,
                   prefixIcon: const Icon(Icons.edit_note_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _descriptionController,
+                textInputAction: TextInputAction.done,
+                minLines: 2,
+                maxLines: 3,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  hintText: 'Description (optional)',
+                  filled: true,
+                  fillColor: theme.colorScheme.surface,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 30),
+                    child: Icon(Icons.notes_rounded),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
