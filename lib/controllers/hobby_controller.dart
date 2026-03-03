@@ -115,6 +115,19 @@ class HobbyController extends GetxController {
     await loadHobbies();
   }
 
+  Future<void> resetAllData() async {
+    await _databaseService.clearAllData();
+    summaries.clear();
+    selectedCompletions.clear();
+    selectedInsight.value = const HobbyInsight(
+      totalCompletions: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+    );
+    _selectedHobbyId = null;
+    await loadHobbies();
+  }
+
   Future<void> selectHobby(int hobbyId) async {
     _selectedHobbyId = hobbyId;
     final keys = await _databaseService.getCompletionKeys(hobbyId);

@@ -74,6 +74,13 @@ class DatabaseService {
     await _database.delete('hobbies', where: 'id = ?', whereArgs: [hobbyId]);
   }
 
+  Future<void> clearAllData() async {
+    await _database.transaction((txn) async {
+      await txn.delete('hobby_logs');
+      await txn.delete('hobbies');
+    });
+  }
+
   Future<void> setCompletion({
     required int hobbyId,
     required DateTime date,

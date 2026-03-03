@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
 import 'hobby_detail_page.dart';
+import 'settings_page.dart';
 
 class HomePage extends GetView<HobbyController> {
   const HomePage({super.key});
@@ -19,9 +20,13 @@ class HomePage extends GetView<HobbyController> {
         title: const Text('Track My Hobby'),
         actions: [
           IconButton(
-            tooltip: 'Add hobby',
-            onPressed: () => _showAddDialog(context),
-            icon: const Icon(Icons.add_circle_outline),
+            tooltip: 'Settings',
+            onPressed: () {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+            },
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
@@ -161,6 +166,10 @@ class HomePage extends GetView<HobbyController> {
                                 minHeight: 8,
                                 borderRadius: BorderRadius.circular(999),
                               ),
+                              const SizedBox(height: 12),
+                              _MiniMonthHeatmap(
+                                completionKeys: summary.completionKeys,
+                              ),
                             ],
                           ),
                         ),
@@ -257,6 +266,22 @@ class _DashboardCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rate = controller.todayCompletionRate;
     final percent = (rate * 100).round();
+    final gradientEnd =
+        Color.lerp(
+          theme.colorScheme.primary,
+          theme.colorScheme.tertiary,
+          0.45,
+        ) ??
+        theme.colorScheme.primary;
+    final gradientMid = Color.lerp(
+      theme.colorScheme.primary,
+      gradientEnd,
+      0.5,
+    )!;
+    final foreground =
+        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -264,15 +289,7 @@ class _DashboardCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: LinearGradient(
-            colors: [
-              theme.colorScheme.primary,
-              Color.lerp(
-                    theme.colorScheme.primary,
-                    theme.colorScheme.tertiary,
-                    0.45,
-                  ) ??
-                  theme.colorScheme.primary,
-            ],
+            colors: [theme.colorScheme.primary, gradientEnd],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -285,7 +302,7 @@ class _DashboardCard extends StatelessWidget {
               Text(
                 'Today\'s Momentum',
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onPrimary,
+                  color: foreground,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -293,7 +310,7 @@ class _DashboardCard extends StatelessWidget {
               Text(
                 '${controller.completedTodayCount}/${controller.hobbyCount} hobbies done today',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onPrimary.withValues(alpha: 0.88),
+                  color: foreground.withValues(alpha: 0.88),
                 ),
               ),
               const SizedBox(height: 12),
@@ -302,12 +319,8 @@ class _DashboardCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: rate,
                   minHeight: 10,
-                  backgroundColor: theme.colorScheme.onPrimary.withValues(
-                    alpha: 0.22,
-                  ),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    theme.colorScheme.onPrimary,
-                  ),
+                  backgroundColor: foreground.withValues(alpha: 0.22),
+                  valueColor: AlwaysStoppedAnimation<Color>(foreground),
                 ),
               ),
               const SizedBox(height: 16),
@@ -319,21 +332,25 @@ class _DashboardCard extends StatelessWidget {
                     label: 'Completion',
                     value: '$percent%',
                     icon: Icons.pie_chart_outline,
+                    foreground: foreground,
                   ),
                   _DashboardPill(
                     label: 'Active streaks',
                     value: '${controller.activeStreakCount}',
                     icon: Icons.local_fire_department_outlined,
+                    foreground: foreground,
                   ),
                   _DashboardPill(
                     label: 'Best streak',
                     value: '${controller.strongestCurrentStreak}d',
                     icon: Icons.bolt_outlined,
+                    foreground: foreground,
                   ),
                   _DashboardPill(
                     label: 'All-time logs',
                     value: '${controller.totalCompletionsAcrossHobbies}',
                     icon: Icons.bar_chart_outlined,
+                    foreground: foreground,
                   ),
                 ],
               ),
@@ -350,11 +367,13 @@ class _DashboardPill extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    required this.foreground,
   });
 
   final String label;
   final String value;
   final IconData icon;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -364,17 +383,17 @@ class _DashboardPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: theme.colorScheme.onPrimary.withValues(alpha: 0.13),
+        color: foreground.withValues(alpha: 0.13),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: theme.colorScheme.onPrimary),
+          Icon(icon, size: 16, color: foreground),
           const SizedBox(width: 6),
           Text(
             '$value $label',
             style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onPrimary,
+              color: foreground,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -420,6 +439,78 @@ class _MetricChip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MiniMonthHeatmap extends StatelessWidget {
+  const _MiniMonthHeatmap({required this.completionKeys});
+
+  final Set<String> completionKeys;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    const rowCount = 2;
+    final columnCount = (daysInMonth / rowCount).ceil();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'This month',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        GridView.builder(
+          primary: false,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columnCount,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+            childAspectRatio: 1,
+          ),
+          itemCount: daysInMonth,
+          itemBuilder: (context, index) {
+            final day = index + 1;
+            final date = DateTime(now.year, now.month, day);
+            final done = completionKeys.contains(AppDate.storageKey(date));
+            final isToday = AppDate.storageKey(date) == AppDate.storageKey(now);
+            final isFuture = day > now.day;
+
+            return Tooltip(
+              message:
+                  '${now.month}/$day ${done ? 'completed' : 'not completed'}',
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isFuture
+                      ? theme.colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.4,
+                        )
+                      : done
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(1.5),
+                  border: isToday
+                      ? Border.all(
+                          color: theme.colorScheme.tertiary,
+                          width: 0.8,
+                        )
+                      : null,
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }

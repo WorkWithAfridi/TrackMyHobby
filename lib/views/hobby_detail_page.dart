@@ -108,21 +108,29 @@ class _TopPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final gradientEnd =
+        Color.lerp(
+          theme.colorScheme.primary,
+          theme.colorScheme.tertiary,
+          0.4,
+        ) ??
+        theme.colorScheme.primary;
+    final gradientMid = Color.lerp(
+      theme.colorScheme.primary,
+      gradientEnd,
+      0.5,
+    )!;
+    final foreground =
+        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            Color.lerp(
-                  theme.colorScheme.primary,
-                  theme.colorScheme.tertiary,
-                  0.4,
-                ) ??
-                theme.colorScheme.primary,
-          ],
+          colors: [theme.colorScheme.primary, gradientEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -138,7 +146,7 @@ class _TopPanel extends StatelessWidget {
                       ? 'Marked complete for today'
                       : 'Today is still open',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onPrimary,
+                    color: foreground,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -158,7 +166,7 @@ class _TopPanel extends StatelessWidget {
           Text(
             todayLabel,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.88),
+              color: foreground.withValues(alpha: 0.88),
             ),
           ),
           const SizedBox(height: 14),
@@ -166,11 +174,31 @@ class _TopPanel extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _TopMetric(label: 'Current streak', value: '${currentStreak}d'),
-              _TopMetric(label: 'Longest streak', value: '${longestStreak}d'),
-              _TopMetric(label: 'Total logs', value: '$totalCompletions'),
-              _TopMetric(label: 'This year', value: '$thisYearCount'),
-              _TopMetric(label: 'Last 30 days', value: '$last30DaysCount'),
+              _TopMetric(
+                label: 'Current streak',
+                value: '${currentStreak}d',
+                foreground: foreground,
+              ),
+              _TopMetric(
+                label: 'Longest streak',
+                value: '${longestStreak}d',
+                foreground: foreground,
+              ),
+              _TopMetric(
+                label: 'Total logs',
+                value: '$totalCompletions',
+                foreground: foreground,
+              ),
+              _TopMetric(
+                label: 'This year',
+                value: '$thisYearCount',
+                foreground: foreground,
+              ),
+              _TopMetric(
+                label: 'Last 30 days',
+                value: '$last30DaysCount',
+                foreground: foreground,
+              ),
             ],
           ),
         ],
@@ -180,10 +208,15 @@ class _TopPanel extends StatelessWidget {
 }
 
 class _TopMetric extends StatelessWidget {
-  const _TopMetric({required this.label, required this.value});
+  const _TopMetric({
+    required this.label,
+    required this.value,
+    required this.foreground,
+  });
 
   final String label;
   final String value;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -193,12 +226,12 @@ class _TopMetric extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: theme.colorScheme.onPrimary.withValues(alpha: 0.12),
+        color: foreground.withValues(alpha: 0.12),
       ),
       child: Text(
         '$value $label',
         style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.onPrimary,
+          color: foreground,
           fontWeight: FontWeight.w600,
         ),
       ),
