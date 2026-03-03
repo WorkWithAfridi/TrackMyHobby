@@ -23,9 +23,7 @@ class HomePage extends GetView<HobbyController> {
           IconButton(
             tooltip: 'Settings',
             onPressed: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
             },
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -46,38 +44,24 @@ class HomePage extends GetView<HobbyController> {
                   children: [
                     Text('Your Hobbies', style: theme.textTheme.titleLarge),
                     const Spacer(),
-                    Text(
-                      '${controller.hobbyCount} total',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    Text('${controller.hobbyCount} total', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   ],
                 ),
               ),
             ),
             if (controller.summaries.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyState(),
-              )
+              const SliverFillRemaining(hasScrollBody: false, child: _EmptyState())
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                 sliver: SliverList.separated(
                   itemCount: controller.summaries.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 10),
+                  separatorBuilder: (context, index) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final summary = controller.summaries[index];
                     final insight = summary.insight;
-                    final last30 = controller.completionsInLastDays(
-                      summary.completionKeys,
-                      30,
-                    );
-                    final doneToday = summary.completionKeys.contains(
-                      AppDate.storageKey(DateTime.now()),
-                    );
+                    final last30 = controller.completionsInLastDays(summary.completionKeys, 30);
+                    final doneToday = summary.completionKeys.contains(AppDate.storageKey(DateTime.now()));
 
                     return InkWell(
                       borderRadius: BorderRadius.circular(18),
@@ -86,11 +70,8 @@ class HomePage extends GetView<HobbyController> {
                         if (!context.mounted) return;
                         await Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => HobbyDetailPage(
-                              hobbyId: summary.hobby.id,
-                              hobbyName: summary.hobby.name,
-                              hobbyDescription: summary.hobby.description,
-                            ),
+                            builder: (_) =>
+                                HobbyDetailPage(hobbyId: summary.hobby.id, hobbyName: summary.hobby.name, hobbyDescription: summary.hobby.description),
                           ),
                         );
                       },
@@ -98,16 +79,11 @@ class HomePage extends GetView<HobbyController> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
                           gradient: LinearGradient(
-                            colors: [
-                              theme.colorScheme.surfaceContainerHigh,
-                              theme.colorScheme.surfaceContainer,
-                            ],
+                            colors: [theme.colorScheme.surfaceContainerHigh, theme.colorScheme.surfaceContainer],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
+                          border: Border.all(color: theme.colorScheme.outlineVariant),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(14),
@@ -117,54 +93,27 @@ class HomePage extends GetView<HobbyController> {
                               Row(
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      summary.hobby.name,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
+                                    child: Text(summary.hobby.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                                   ),
                                   _TodayBadge(doneToday: doneToday),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 12),
                               Row(
                                 children: [
-                                  _MetricChip(
-                                    icon: Icons.local_fire_department_outlined,
-                                    label: 'Current',
-                                    value: '${insight.currentStreak}d',
-                                  ),
+                                  _MetricChip(icon: Icons.local_fire_department_outlined, label: 'Current', value: '${insight.currentStreak}d'),
                                   const SizedBox(width: 8),
-                                  _MetricChip(
-                                    icon: Icons.workspace_premium_outlined,
-                                    label: 'Best',
-                                    value: '${insight.longestStreak}d',
-                                  ),
+                                  _MetricChip(icon: Icons.workspace_premium_outlined, label: 'Best', value: '${insight.longestStreak}d'),
                                   const SizedBox(width: 8),
-                                  _MetricChip(
-                                    icon: Icons.check_circle_outline,
-                                    label: 'Total',
-                                    value: '${insight.totalCompletions}',
-                                  ),
+                                  _MetricChip(icon: Icons.check_circle_outline, label: 'Total', value: '${insight.totalCompletions}'),
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              Text(
-                                '$last30 / 30 days completed',
-                                style: theme.textTheme.bodyMedium,
-                              ),
+                              Text('$last30 / 30 days completed', style: theme.textTheme.bodyMedium),
                               const SizedBox(height: 6),
-                              LinearProgressIndicator(
-                                value: math.min(last30 / 30, 1),
-                                minHeight: 8,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
+                              LinearProgressIndicator(value: math.min(last30 / 30, 1), minHeight: 8, borderRadius: BorderRadius.circular(999)),
                               const SizedBox(height: 12),
-                              _MiniMonthHeatmap(
-                                completionKeys: summary.completionKeys,
-                              ),
+                              _MiniMonthHeatmap(completionKeys: summary.completionKeys),
                             ],
                           ),
                         ),
@@ -194,10 +143,7 @@ class HomePage extends GetView<HobbyController> {
     );
 
     if (result != null) {
-      await controller.addHobby(
-        name: result.name,
-        description: result.description,
-      );
+      await controller.addHobby(name: result.name, description: result.description);
     }
   }
 }
@@ -212,33 +158,16 @@ class _DashboardCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rate = controller.todayCompletionRate;
     final percent = (rate * 100).round();
-    final gradientEnd =
-        Color.lerp(
-          theme.colorScheme.primary,
-          theme.colorScheme.tertiary,
-          0.45,
-        ) ??
-        theme.colorScheme.primary;
-    final gradientMid = Color.lerp(
-      theme.colorScheme.primary,
-      gradientEnd,
-      0.5,
-    )!;
-    final foreground =
-        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
+    final gradientEnd = Color.lerp(theme.colorScheme.primary, theme.colorScheme.tertiary, 0.45) ?? theme.colorScheme.primary;
+    final gradientMid = Color.lerp(theme.colorScheme.primary, gradientEnd, 0.5)!;
+    final foreground = ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark ? Colors.white : Colors.black;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(
-            colors: [theme.colorScheme.primary, gradientEnd],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: LinearGradient(colors: [theme.colorScheme.primary, gradientEnd], begin: Alignment.topLeft, end: Alignment.bottomRight),
         ),
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -247,17 +176,12 @@ class _DashboardCard extends StatelessWidget {
             children: [
               Text(
                 'Today\'s Momentum',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: theme.textTheme.titleMedium?.copyWith(color: foreground, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Text(
                 '${controller.completedTodayCount}/${controller.hobbyCount} hobbies done today',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: foreground.withValues(alpha: 0.88),
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: foreground.withValues(alpha: 0.88)),
               ),
               const SizedBox(height: 12),
               ClipRRect(
@@ -274,24 +198,14 @@ class _DashboardCard extends StatelessWidget {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  _DashboardPill(
-                    label: 'Completion',
-                    value: '$percent%',
-                    icon: Icons.pie_chart_outline,
-                    foreground: foreground,
-                  ),
+                  _DashboardPill(label: 'Completion', value: '$percent%', icon: Icons.pie_chart_outline, foreground: foreground),
                   _DashboardPill(
                     label: 'Active streaks',
                     value: '${controller.activeStreakCount}',
                     icon: Icons.local_fire_department_outlined,
                     foreground: foreground,
                   ),
-                  _DashboardPill(
-                    label: 'Best streak',
-                    value: '${controller.strongestCurrentStreak}d',
-                    icon: Icons.bolt_outlined,
-                    foreground: foreground,
-                  ),
+                  _DashboardPill(label: 'Best streak', value: '${controller.strongestCurrentStreak}d', icon: Icons.bolt_outlined, foreground: foreground),
                   _DashboardPill(
                     label: 'All-time logs',
                     value: '${controller.totalCompletionsAcrossHobbies}',
@@ -309,12 +223,7 @@ class _DashboardCard extends StatelessWidget {
 }
 
 class _DashboardPill extends StatelessWidget {
-  const _DashboardPill({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.foreground,
-  });
+  const _DashboardPill({required this.label, required this.value, required this.icon, required this.foreground});
 
   final String label;
   final String value;
@@ -327,10 +236,7 @@ class _DashboardPill extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: foreground.withValues(alpha: 0.13),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: foreground.withValues(alpha: 0.13)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -338,10 +244,7 @@ class _DashboardPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '$value $label',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-            ),
+            style: theme.textTheme.labelLarge?.copyWith(color: foreground, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -350,11 +253,7 @@ class _DashboardPill extends StatelessWidget {
 }
 
 class _MetricChip extends StatelessWidget {
-  const _MetricChip({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _MetricChip({required this.icon, required this.label, required this.value});
 
   final IconData icon;
   final String label;
@@ -367,20 +266,13 @@ class _MetricChip extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: theme.colorScheme.surface,
-        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: theme.colorScheme.surface),
         child: Row(
           children: [
             Icon(icon, size: 16, color: theme.colorScheme.primary),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(
-                '$label $value',
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge,
-              ),
+              child: Text('$label $value', overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLarge),
             ),
           ],
         ),
@@ -406,24 +298,14 @@ class _MiniMonthHeatmap extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'This month',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text('This month', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 6),
         GridView.builder(
           primary: false,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columnCount,
-            crossAxisSpacing: 2,
-            mainAxisSpacing: 2,
-            childAspectRatio: 1,
-          ),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columnCount, crossAxisSpacing: 2, mainAxisSpacing: 2, childAspectRatio: 1),
           itemCount: daysInMonth,
           itemBuilder: (context, index) {
             final day = index + 1;
@@ -433,24 +315,16 @@ class _MiniMonthHeatmap extends StatelessWidget {
             final isFuture = day > now.day;
 
             return Tooltip(
-              message:
-                  '${now.month}/$day ${done ? 'completed' : 'not completed'}',
+              message: '${now.month}/$day ${done ? 'completed' : 'not completed'}',
               child: Container(
                 decoration: BoxDecoration(
                   color: isFuture
-                      ? theme.colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.4,
-                        )
+                      ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
                       : done
                       ? theme.colorScheme.primary
                       : theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(1.5),
-                  border: isToday
-                      ? Border.all(
-                          color: theme.colorScheme.tertiary,
-                          width: 0.8,
-                        )
-                      : null,
+                  border: isToday ? Border.all(color: theme.colorScheme.tertiary, width: 0.8) : null,
                 ),
               ),
             );
@@ -474,17 +348,11 @@ class _TodayBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: doneToday
-            ? theme.colorScheme.primaryContainer
-            : theme.colorScheme.surfaceContainerHighest,
+        color: doneToday ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHighest,
       ),
       child: Text(
         doneToday ? 'Done today' : 'Not done',
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: doneToday
-              ? theme.colorScheme.onPrimaryContainer
-              : theme.colorScheme.onSurfaceVariant,
-        ),
+        style: theme.textTheme.labelMedium?.copyWith(color: doneToday ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -510,25 +378,14 @@ class _EmptyState extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.track_changes,
-                size: 42,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.track_changes, size: 42, color: theme.colorScheme.primary),
               const SizedBox(height: 12),
-              Text(
-                'No hobbies yet',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text('No hobbies yet', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(
                 'Create your first hobby to begin daily tracking and build streak momentum.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),
