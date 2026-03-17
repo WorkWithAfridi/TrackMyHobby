@@ -185,8 +185,21 @@ class HobbyController extends GetxController {
     final hobbyId = _selectedHobbyId;
     if (hobbyId == null) return;
 
+    await toggleDayForHobby(hobbyId, date);
+  }
+
+  Future<void> toggleDayForHobby(int hobbyId, DateTime date) async {
     final key = AppDate.storageKey(date);
-    final currentlyCompleted = selectedCompletions.contains(key);
+    final summaryIndex = summaries.indexWhere(
+      (summary) => summary.hobby.id == hobbyId,
+    );
+    if (summaryIndex == -1) return;
+
+    final isSelectedHobby = _selectedHobbyId == hobbyId;
+    final existingSummary = summaries[summaryIndex];
+    final currentlyCompleted = isSelectedHobby
+        ? selectedCompletions.contains(key)
+        : existingSummary.completionKeys.contains(key);
 
     await _databaseService.setCompletion(
       hobbyId: hobbyId,
@@ -194,14 +207,28 @@ class HobbyController extends GetxController {
       completed: !currentlyCompleted,
     );
 
+    final nextKeys = isSelectedHobby
+        ? selectedCompletions.toSet()
+        : existingSummary.completionKeys.toSet();
+
     if (currentlyCompleted) {
-      selectedCompletions.remove(key);
+      nextKeys.remove(key);
     } else {
-      selectedCompletions.add(key);
+      nextKeys.add(key);
     }
 
-    selectedInsight.value = _buildInsight(selectedCompletions.toSet());
-    await loadHobbies();
+    if (isSelectedHobby) {
+      selectedCompletions
+        ..clear()
+        ..addAll(nextKeys);
+      selectedInsight.value = _buildInsight(nextKeys);
+    }
+
+    summaries[summaryIndex] = HobbySummary(
+      hobby: existingSummary.hobby,
+      insight: _buildInsight(nextKeys),
+      completionKeys: nextKeys,
+    );
   }
 
   HobbyInsight _buildInsight(Set<String> completionKeys) {

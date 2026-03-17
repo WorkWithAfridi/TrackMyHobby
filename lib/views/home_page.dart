@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/hobby_controller.dart';
+import '../models/hobby_insight.dart';
 import '../utils/app_date.dart';
 import '../widgets/hobby_name_dialog.dart';
 import 'hobby_detail_page.dart';
@@ -23,7 +24,9 @@ class HomePage extends GetView<HobbyController> {
           IconButton(
             tooltip: 'Settings',
             onPressed: () {
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
             },
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -34,95 +37,146 @@ class HomePage extends GetView<HobbyController> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        return CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _DashboardCard(controller: controller)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    Text('Your Hobbies', style: theme.textTheme.titleLarge),
-                    const Spacer(),
-                    Text('${controller.hobbyCount} total', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  ],
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                theme.scaffoldBackgroundColor,
+                Color.lerp(
+                  theme.scaffoldBackgroundColor,
+                  theme.colorScheme.primary,
+                  0.05,
+                )!,
+                theme.scaffoldBackgroundColor,
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _headlineForToday(),
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.9,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Tiny daily check-ins compound into momentum. Keep the streak gentle, visible, and yours.',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (controller.summaries.isEmpty)
-              const SliverFillRemaining(hasScrollBody: false, child: _EmptyState())
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                sliver: SliverList.separated(
-                  itemCount: controller.summaries.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final summary = controller.summaries[index];
-                    final insight = summary.insight;
-                    final last30 = controller.completionsInLastDays(summary.completionKeys, 30);
-                    final doneToday = summary.completionKeys.contains(AppDate.storageKey(DateTime.now()));
-
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () async {
-                        await controller.selectHobby(summary.hobby.id);
-                        if (!context.mounted) return;
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                HobbyDetailPage(hobbyId: summary.hobby.id, hobbyName: summary.hobby.name, hobbyDescription: summary.hobby.description),
-                          ),
-                        );
-                      },
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          gradient: LinearGradient(
-                            colors: [theme.colorScheme.surfaceContainerHigh, theme.colorScheme.surfaceContainer],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          border: Border.all(color: theme.colorScheme.outlineVariant),
+              SliverToBoxAdapter(child: _DashboardCard(controller: controller)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Your Hobbies',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${controller.hobbyCount} active spaces for your routines',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(summary.hobby.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                                  ),
-                                  _TodayBadge(doneToday: doneToday),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  _MetricChip(icon: Icons.local_fire_department_outlined, label: 'Current', value: '${insight.currentStreak}d'),
-                                  const SizedBox(width: 8),
-                                  _MetricChip(icon: Icons.workspace_premium_outlined, label: 'Best', value: '${insight.longestStreak}d'),
-                                  const SizedBox(width: 8),
-                                  _MetricChip(icon: Icons.check_circle_outline, label: 'Total', value: '${insight.totalCompletions}'),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text('$last30 / 30 days completed', style: theme.textTheme.bodyMedium),
-                              const SizedBox(height: 6),
-                              LinearProgressIndicator(value: math.min(last30 / 30, 1), minHeight: 8, borderRadius: BorderRadius.circular(999)),
-                              const SizedBox(height: 12),
-                              _MiniMonthHeatmap(completionKeys: summary.completionKeys),
-                            ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${controller.completedTodayCount} done today',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
               ),
-          ],
+              if (controller.summaries.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _EmptyState(),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                  sliver: SliverList.separated(
+                    itemCount: controller.summaries.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 14),
+                    itemBuilder: (context, index) {
+                      final summary = controller.summaries[index];
+                      final insight = summary.insight;
+                      final last30 = controller.completionsInLastDays(
+                        summary.completionKeys,
+                        30,
+                      );
+                      final doneToday = summary.completionKeys.contains(
+                        AppDate.storageKey(DateTime.now()),
+                      );
+
+                      return _HobbyCard(
+                        summary: summary,
+                        insight: insight,
+                        last30: last30,
+                        doneToday: doneToday,
+                        onToggleToday: () => controller.toggleDayForHobby(
+                          summary.hobby.id,
+                          DateTime.now(),
+                        ),
+                        onTap: () async {
+                          await controller.selectHobby(summary.hobby.id);
+                          if (!context.mounted) return;
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => HobbyDetailPage(
+                                hobbyId: summary.hobby.id,
+                                hobbyName: summary.hobby.name,
+                                hobbyDescription: summary.hobby.description,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
         );
       }),
       floatingActionButton: FloatingActionButton.extended(
@@ -133,18 +187,224 @@ class HomePage extends GetView<HobbyController> {
     );
   }
 
+  String _headlineForToday() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Start your day with a small win.';
+    if (hour < 18) return 'Keep today moving forward.';
+    return 'Close the day with progress.';
+  }
+
   Future<void> _showAddDialog(BuildContext context) async {
     final result = await showHobbyNameDialog(
       context: context,
       title: 'Create hobby',
-      subtitle: 'Give your habit a clear name to start tracking.',
+      subtitle: 'Name something you want to keep returning to.',
       confirmLabel: 'Create',
       icon: Icons.add_circle_outline,
     );
 
     if (result != null) {
-      await controller.addHobby(name: result.name, description: result.description);
+      await controller.addHobby(
+        name: result.name,
+        description: result.description,
+      );
     }
+  }
+}
+
+class _HobbyCard extends StatelessWidget {
+  const _HobbyCard({
+    required this.summary,
+    required this.insight,
+    required this.last30,
+    required this.doneToday,
+    required this.onToggleToday,
+    required this.onTap,
+  });
+
+  final HobbySummary summary;
+  final HobbyInsight insight;
+  final int last30;
+  final bool doneToday;
+  final VoidCallback onToggleToday;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = doneToday
+        ? theme.colorScheme.primary
+        : theme.colorScheme.secondary;
+    final outerSurface = Color.lerp(
+      theme.scaffoldBackgroundColor,
+      accent,
+      0.08,
+    )!;
+    final innerSurface = Color.lerp(theme.colorScheme.surface, accent, 0.08)!;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(28),
+      onTap: onTap,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          color: outerSurface,
+          border: Border.all(color: accent.withValues(alpha: 0.3), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: accent.withValues(alpha: 0.08),
+              blurRadius: 26,
+              offset: const Offset(0, 16),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                colors: [innerSurface, theme.colorScheme.surfaceContainerLow],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: accent.withValues(alpha: 0.12),
+                                  ),
+                                  child: Text(
+                                    doneToday
+                                        ? 'On track today'
+                                        : 'Ready for today',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: accent,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  summary.hobby.name,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if (summary.hobby.description
+                                    .trim()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    summary.hobby.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          _TodayBadge(
+                            doneToday: doneToday,
+                            onTap: onToggleToday,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          _MetricChip(
+                            icon: Icons.local_fire_department_outlined,
+                            label: 'Current',
+                            value: '${insight.currentStreak}d',
+                          ),
+                          const SizedBox(width: 8),
+                          _MetricChip(
+                            icon: Icons.workspace_premium_outlined,
+                            label: 'Best',
+                            value: '${insight.longestStreak}d',
+                          ),
+                          const SizedBox(width: 8),
+                          _MetricChip(
+                            icon: Icons.check_circle_outline,
+                            label: 'Total',
+                            value: '${insight.totalCompletions}',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Text(
+                            'Last 30 days',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$last30 / 30',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: math.min(last30 / 30, 1),
+                          minHeight: 10,
+                          backgroundColor:
+                              theme.colorScheme.surfaceContainerHighest,
+                          valueColor: AlwaysStoppedAnimation<Color>(accent),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _MiniMonthHeatmap(completionKeys: summary.completionKeys),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -158,30 +418,77 @@ class _DashboardCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rate = controller.todayCompletionRate;
     final percent = (rate * 100).round();
-    final gradientEnd = Color.lerp(theme.colorScheme.primary, theme.colorScheme.tertiary, 0.45) ?? theme.colorScheme.primary;
-    final gradientMid = Color.lerp(theme.colorScheme.primary, gradientEnd, 0.5)!;
-    final foreground = ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark ? Colors.white : Colors.black;
+    final gradientEnd =
+        Color.lerp(
+          theme.colorScheme.primary,
+          theme.colorScheme.tertiary,
+          0.45,
+        ) ??
+        theme.colorScheme.primary;
+    final gradientMid = Color.lerp(
+      theme.colorScheme.primary,
+      gradientEnd,
+      0.5,
+    )!;
+    final foreground =
+        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(colors: [theme.colorScheme.primary, gradientEnd], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(30),
+          gradient: LinearGradient(
+            colors: [theme.colorScheme.primary, gradientEnd],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.primary.withValues(alpha: 0.22),
+              blurRadius: 30,
+              offset: const Offset(0, 18),
+            ),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: foreground.withValues(alpha: 0.12),
+                ),
+                child: Text(
+                  'Daily Focus',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 'Today\'s Momentum',
-                style: theme.textTheme.titleMedium?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 '${controller.completedTodayCount}/${controller.hobbyCount} hobbies done today',
-                style: theme.textTheme.bodyMedium?.copyWith(color: foreground.withValues(alpha: 0.88)),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: foreground.withValues(alpha: 0.88),
+                ),
               ),
               const SizedBox(height: 12),
               ClipRRect(
@@ -198,14 +505,24 @@ class _DashboardCard extends StatelessWidget {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  _DashboardPill(label: 'Completion', value: '$percent%', icon: Icons.pie_chart_outline, foreground: foreground),
+                  _DashboardPill(
+                    label: 'Completion',
+                    value: '$percent%',
+                    icon: Icons.pie_chart_outline,
+                    foreground: foreground,
+                  ),
                   _DashboardPill(
                     label: 'Active streaks',
                     value: '${controller.activeStreakCount}',
                     icon: Icons.local_fire_department_outlined,
                     foreground: foreground,
                   ),
-                  _DashboardPill(label: 'Best streak', value: '${controller.strongestCurrentStreak}d', icon: Icons.bolt_outlined, foreground: foreground),
+                  _DashboardPill(
+                    label: 'Best streak',
+                    value: '${controller.strongestCurrentStreak}d',
+                    icon: Icons.bolt_outlined,
+                    foreground: foreground,
+                  ),
                   _DashboardPill(
                     label: 'All-time logs',
                     value: '${controller.totalCompletionsAcrossHobbies}',
@@ -223,7 +540,12 @@ class _DashboardCard extends StatelessWidget {
 }
 
 class _DashboardPill extends StatelessWidget {
-  const _DashboardPill({required this.label, required this.value, required this.icon, required this.foreground});
+  const _DashboardPill({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.foreground,
+  });
 
   final String label;
   final String value;
@@ -235,8 +557,11 @@ class _DashboardPill extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: foreground.withValues(alpha: 0.13)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: foreground.withValues(alpha: 0.13),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -244,7 +569,10 @@ class _DashboardPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '$value $label',
-            style: theme.textTheme.labelLarge?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -253,7 +581,11 @@ class _DashboardPill extends StatelessWidget {
 }
 
 class _MetricChip extends StatelessWidget {
-  const _MetricChip({required this.icon, required this.label, required this.value});
+  const _MetricChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -265,14 +597,21 @@ class _MetricChip extends StatelessWidget {
 
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: theme.colorScheme.surface),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: theme.colorScheme.surface.withValues(alpha: 0.9),
+        ),
         child: Row(
           children: [
             Icon(icon, size: 16, color: theme.colorScheme.primary),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('$label $value', overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLarge),
+              child: Text(
+                '$label $value',
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge,
+              ),
             ),
           ],
         ),
@@ -298,14 +637,25 @@ class _MiniMonthHeatmap extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('This month', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          'This month',
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 6),
         GridView.builder(
           primary: false,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columnCount, crossAxisSpacing: 2, mainAxisSpacing: 2, childAspectRatio: 1),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columnCount,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+            childAspectRatio: 1,
+          ),
           itemCount: daysInMonth,
           itemBuilder: (context, index) {
             final day = index + 1;
@@ -315,16 +665,24 @@ class _MiniMonthHeatmap extends StatelessWidget {
             final isFuture = day > now.day;
 
             return Tooltip(
-              message: '${now.month}/$day ${done ? 'completed' : 'not completed'}',
+              message:
+                  '${now.month}/$day ${done ? 'completed' : 'not completed'}',
               child: Container(
                 decoration: BoxDecoration(
                   color: isFuture
-                      ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
+                      ? theme.colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.4,
+                        )
                       : done
                       ? theme.colorScheme.primary
                       : theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(1.5),
-                  border: isToday ? Border.all(color: theme.colorScheme.tertiary, width: 0.8) : null,
+                  borderRadius: BorderRadius.circular(4),
+                  border: isToday
+                      ? Border.all(
+                          color: theme.colorScheme.tertiary,
+                          width: 0.8,
+                        )
+                      : null,
                 ),
               ),
             );
@@ -336,23 +694,38 @@ class _MiniMonthHeatmap extends StatelessWidget {
 }
 
 class _TodayBadge extends StatelessWidget {
-  const _TodayBadge({required this.doneToday});
+  const _TodayBadge({required this.doneToday, required this.onTap});
 
   final bool doneToday;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        color: doneToday ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHighest,
-      ),
-      child: Text(
-        doneToday ? 'Done today' : 'Not done',
-        style: theme.textTheme.labelMedium?.copyWith(color: doneToday ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: doneToday
+                ? theme.colorScheme.primaryContainer
+                : theme.colorScheme.surfaceContainerHighest,
+          ),
+          child: Text(
+            doneToday ? 'Done today' : 'Not done',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: doneToday
+                  ? theme.colorScheme.onPrimaryContainer
+                  : theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -366,26 +739,68 @@ class _EmptyState extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.all(16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          color: theme.colorScheme.surfaceContainerLow,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.98),
+                theme.colorScheme.surfaceContainerLow,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                blurRadius: 28,
+                offset: const Offset(0, 18),
+              ),
+            ],
+          ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.track_changes, size: 42, color: theme.colorScheme.primary),
-              const SizedBox(height: 12),
-              Text('No hobbies yet', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primary,
+                      theme.colorScheme.tertiary,
+                    ],
+                  ),
+                ),
+                child: const Icon(
+                  Icons.auto_graph_rounded,
+                  color: Colors.white,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
-                'Create your first hobby to begin daily tracking and build streak momentum.',
+                'Create your first hobby space',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Pick something meaningful, log one small action today, and let the app make consistency visible.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
               ),
             ],
           ),

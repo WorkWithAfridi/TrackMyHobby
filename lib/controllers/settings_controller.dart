@@ -71,6 +71,7 @@ class SettingsController extends GetxController {
       seedColor: selectedPalette.seed,
       brightness: brightness,
     );
+    final isDark = brightness == Brightness.dark;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme().apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
@@ -82,7 +83,91 @@ class SettingsController extends GetxController {
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      appBarTheme: const AppBarTheme(surfaceTintColor: Colors.transparent),
+      scaffoldBackgroundColor: isDark
+          ? const Color(0xFF081318)
+          : const Color(0xFFF6F7F3),
+      appBarTheme: AppBarTheme(
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: Colors.transparent,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: isDark
+            ? scheme.surfaceContainerLow
+            : Colors.white.withValues(alpha: 0.92),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        margin: EdgeInsets.zero,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark
+            ? scheme.surfaceContainer
+            : Colors.white.withValues(alpha: 0.98),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          textStyle: textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          textStyle: textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 0,
+        foregroundColor: scheme.onPrimary,
+        backgroundColor: scheme.primary,
+        extendedTextStyle: textTheme.titleSmall?.copyWith(
+          color: scheme.onPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark
+            ? scheme.surfaceContainerHighest.withValues(alpha: 0.6)
+            : Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 18,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.primary, width: 1.4),
+        ),
+      ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 14),
       ),
@@ -107,6 +192,8 @@ class SettingsController extends GetxController {
 
   ThemeMode _parseThemeMode(String? mode) {
     switch (mode) {
+      case 'system':
+        return ThemeMode.system;
       case 'light':
         return ThemeMode.light;
       case 'dark':

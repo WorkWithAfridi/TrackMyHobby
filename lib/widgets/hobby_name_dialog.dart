@@ -92,18 +92,30 @@ class _HobbyNameDialogState extends State<_HobbyNameDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(28),
           gradient: LinearGradient(
             colors: [
-              theme.colorScheme.surfaceContainerHigh,
-              theme.colorScheme.surfaceContainer,
+              theme.colorScheme.surface,
+              Color.lerp(
+                    theme.colorScheme.surface,
+                    theme.colorScheme.primary,
+                    0.06,
+                  ) ??
+                  theme.colorScheme.surfaceContainer,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+              blurRadius: 30,
+              offset: const Offset(0, 18),
+            ),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,16 +123,18 @@ class _HobbyNameDialogState extends State<_HobbyNameDialog> {
               Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 50,
+                    height: 50,
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        colors: [
+                          theme.colorScheme.primary,
+                          theme.colorScheme.tertiary,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(
-                      widget.icon,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
+                    child: Icon(widget.icon, color: Colors.white),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -153,13 +167,7 @@ class _HobbyNameDialogState extends State<_HobbyNameDialog> {
                 onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: InputDecoration(
                   hintText: 'Hobby name',
-                  filled: true,
-                  fillColor: theme.colorScheme.surface,
                   prefixIcon: const Icon(Icons.edit_note_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -171,15 +179,9 @@ class _HobbyNameDialogState extends State<_HobbyNameDialog> {
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
                   hintText: 'Description (optional)',
-                  filled: true,
-                  fillColor: theme.colorScheme.surface,
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 30),
                     child: Icon(Icons.notes_rounded),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
                   ),
                 ),
               ),
