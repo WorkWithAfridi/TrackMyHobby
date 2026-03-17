@@ -342,6 +342,9 @@ class SettingsPage extends GetView<SettingsController> {
       ex.TextCellValue('id'),
       ex.TextCellValue('name'),
       ex.TextCellValue('description'),
+      ex.TextCellValue('reminder_enabled'),
+      ex.TextCellValue('reminder_hour'),
+      ex.TextCellValue('reminder_minute'),
       ex.TextCellValue('created_at'),
     ]);
     logsSheet.appendRow([
@@ -359,6 +362,9 @@ class SettingsPage extends GetView<SettingsController> {
         ex.IntCellValue(_toInt(row['id'])),
         ex.TextCellValue('${row['name']}'),
         ex.TextCellValue('${row['description'] ?? ''}'),
+        ex.IntCellValue(_toInt(row['reminder_enabled'] ?? 0)),
+        ex.TextCellValue('${row['reminder_hour'] ?? ''}'),
+        ex.TextCellValue('${row['reminder_minute'] ?? ''}'),
         ex.TextCellValue('${row['created_at']}'),
       ]);
     }
@@ -397,7 +403,10 @@ class SettingsPage extends GetView<SettingsController> {
         'id': _toInt(_cellValue(row, 0)),
         'name': '${_cellValue(row, 1)}',
         'description': '${_cellValue(row, 2) ?? ''}',
-        'created_at': '${_cellValue(row, 3)}',
+        'reminder_enabled': _toInt(_cellValue(row, 3) ?? 0),
+        'reminder_hour': _nullableInt(_cellValue(row, 4)),
+        'reminder_minute': _nullableInt(_cellValue(row, 5)),
+        'created_at': '${_cellValue(row, 6)}',
       });
     }
 
@@ -413,7 +422,7 @@ class SettingsPage extends GetView<SettingsController> {
     }
 
     return {
-      'version': 1,
+      'version': 2,
       'imported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,
@@ -435,6 +444,13 @@ class SettingsPage extends GetView<SettingsController> {
       throw const FormatException('Invalid numeric value in backup.');
     }
     return parsed;
+  }
+
+  int? _nullableInt(Object? value) {
+    if (value == null) return null;
+    final text = '$value'.trim();
+    if (text.isEmpty) return null;
+    return _toInt(value);
   }
 
   Future<_BackupChoice?> _showBackupChoiceDialog(BuildContext context) async {

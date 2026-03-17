@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../data/database_service.dart';
 import '../models/hobby.dart';
 import '../models/hobby_insight.dart';
+import '../services/notification_service.dart';
 import '../utils/app_date.dart';
 
 class HobbySummary {
@@ -17,10 +21,11 @@ class HobbySummary {
   final Set<String> completionKeys;
 }
 
-class HobbyController extends GetxController {
-  HobbyController(this._databaseService);
+class HobbyController extends GetxController with WidgetsBindingObserver {
+  HobbyController(this._databaseService, this._notificationService);
 
   final DatabaseService _databaseService;
+  final NotificationService _notificationService;
 
   final summaries = <HobbySummary>[].obs;
   final loading = false.obs;
@@ -32,6 +37,8 @@ class HobbyController extends GetxController {
   ).obs;
 
   int? _selectedHobbyId;
+  Timer? _midnightTimer;
+  String? _lastReminderSyncDateKey;
 
   int get hobbyCount => summaries.length;
 
@@ -79,7 +86,22 @@ class HobbyController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     loadHobbies();
+  }
+
+  @override
+  void onClose() {
+    _midnightTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshReminderScheduleIfNeeded();
+    }
   }
 
   Future<void> loadHobbies() async {
@@ -99,19 +121,33 @@ class HobbyController extends GetxController {
     }
 
     summaries.assignAll(nextSummaries);
+    await _syncReminderSchedules();
     loading.value = false;
   }
 
-  Future<void> addHobby({required String name, String? description}) async {
+  Future<void> addHobby({
+    required String name,
+    String? description,
+    required bool reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
+  }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
 
-    await _databaseService.insertHobby(name: trimmed, description: description);
+    await _databaseService.insertHobby(
+      name: trimmed,
+      description: description,
+      reminderEnabled: reminderEnabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
     await loadHobbies();
   }
 
   Future<void> removeHobby(int hobbyId) async {
     await _databaseService.deleteHobby(hobbyId);
+    await _notificationService.cancelReminder(hobbyId);
     if (_selectedHobbyId == hobbyId) {
       _selectedHobbyId = null;
       selectedCompletions.clear();
@@ -128,6 +164,9 @@ class HobbyController extends GetxController {
     required int hobbyId,
     required String name,
     String? description,
+    required bool reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -136,12 +175,16 @@ class HobbyController extends GetxController {
       hobbyId: hobbyId,
       name: trimmed,
       description: description,
+      reminderEnabled: reminderEnabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
     );
     await loadHobbies();
   }
 
   Future<void> resetAllData() async {
     await _databaseService.clearAllData();
+    await _notificationService.cancelAllReminders();
     summaries.clear();
     selectedCompletions.clear();
     selectedInsight.value = const HobbyInsight(
@@ -229,6 +272,44 @@ class HobbyController extends GetxController {
       insight: _buildInsight(nextKeys),
       completionKeys: nextKeys,
     );
+    await _notificationService.syncReminder(existingSummary.hobby, nextKeys);
+    _markReminderSyncFresh();
+  }
+
+  Future<void> _syncReminderSchedules() async {
+    await _notificationService.syncAllReminders(
+      summaries
+          .map((summary) => (summary.hobby, summary.completionKeys))
+          .toList(),
+    );
+    _markReminderSyncFresh();
+    _scheduleMidnightRefresh();
+  }
+
+  void _markReminderSyncFresh() {
+    _lastReminderSyncDateKey = AppDate.storageKey(DateTime.now());
+  }
+
+  Future<void> _refreshReminderScheduleIfNeeded() async {
+    final todayKey = AppDate.storageKey(DateTime.now());
+    if (_lastReminderSyncDateKey == todayKey) {
+      _scheduleMidnightRefresh();
+      return;
+    }
+
+    await _syncReminderSchedules();
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    final delay = nextMidnight.difference(now).inMilliseconds + 500;
+
+    _midnightTimer = Timer(Duration(milliseconds: delay), () async {
+      await _syncReminderSchedules();
+    });
   }
 
   HobbyInsight _buildInsight(Set<String> completionKeys) {

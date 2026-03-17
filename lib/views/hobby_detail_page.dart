@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
-import '../widgets/hobby_name_dialog.dart';
 import '../widgets/year_month_heatmap.dart';
+import 'hobby_editor_page.dart';
 
 class HobbyDetailPage extends StatefulWidget {
   const HobbyDetailPage({
@@ -12,11 +12,17 @@ class HobbyDetailPage extends StatefulWidget {
     required this.hobbyId,
     required this.hobbyName,
     required this.hobbyDescription,
+    required this.reminderEnabled,
+    required this.reminderHour,
+    required this.reminderMinute,
   });
 
   final int hobbyId;
   final String hobbyName;
   final String hobbyDescription;
+  final bool reminderEnabled;
+  final int? reminderHour;
+  final int? reminderMinute;
 
   @override
   State<HobbyDetailPage> createState() => _HobbyDetailPageState();
@@ -25,6 +31,9 @@ class HobbyDetailPage extends StatefulWidget {
 class _HobbyDetailPageState extends State<HobbyDetailPage> {
   late String _hobbyName;
   late String _hobbyDescription;
+  late bool _reminderEnabled;
+  late int? _reminderHour;
+  late int? _reminderMinute;
   late HobbyController _controller;
 
   @override
@@ -32,6 +41,9 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     super.initState();
     _hobbyName = widget.hobbyName;
     _hobbyDescription = widget.hobbyDescription;
+    _reminderEnabled = widget.reminderEnabled;
+    _reminderHour = widget.reminderHour;
+    _reminderMinute = widget.reminderMinute;
     _controller = Get.find<HobbyController>();
   }
 
@@ -50,24 +62,23 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
             onPressed: _showEditDialog,
             icon: const Icon(Icons.edit_outlined),
           ),
-          IconButton(
-            tooltip: 'Delete hobby',
-            onPressed: _confirmDelete,
-            icon: const Icon(Icons.delete_outline),
-          ),
         ],
       ),
       body: Obx(() {
         final insight = _controller.selectedInsight.value;
+        final selectedKeys = _controller.selectedCompletions.toSet();
         final todayCompleted = _controller.isCompleted(today);
-        final thisYear = _completionsForYear(
-          _controller.selectedCompletions.toSet(),
-          currentYear,
+        final thisYear = _completionsForYear(selectedKeys, currentYear);
+        final last30 = _controller.completionsInLastDays(selectedKeys, 30);
+        final nextReminder = AppDate.nextReminderDate(
+          reminderEnabled: _reminderEnabled,
+          reminderHour: _reminderHour,
+          reminderMinute: _reminderMinute,
+          completionKeys: selectedKeys,
         );
-        final last30 = _controller.completionsInLastDays(
-          _controller.selectedCompletions.toSet(),
-          30,
-        );
+        final nextReminderCountdown = nextReminder == null
+            ? null
+            : AppDate.countdownLabel(nextReminder);
 
         return Container(
           decoration: BoxDecoration(
@@ -99,6 +110,11 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                 totalCompletions: insight.totalCompletions,
                 thisYearCount: thisYear,
                 last30DaysCount: last30,
+                reminderEnabled: _reminderEnabled,
+                reminderHour: _reminderHour,
+                reminderMinute: _reminderMinute,
+                nextReminder: nextReminder,
+                nextReminderCountdown: nextReminderCountdown,
               ),
               const SizedBox(height: 18),
               Container(
@@ -146,133 +162,43 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
   }
 
   Future<void> _showEditDialog() async {
-    final result = await showHobbyNameDialog(
-      context: context,
-      title: 'Edit hobby',
-      subtitle: 'Update the hobby title shown across your dashboard.',
-      confirmLabel: 'Save',
-      icon: Icons.edit_outlined,
-      initialName: _hobbyName,
-      initialDescription: _hobbyDescription,
+    final result = await Navigator.of(context).push<HobbyEditorResult>(
+      MaterialPageRoute(
+        builder: (_) => HobbyEditorPage(
+          title: 'Edit hobby',
+          submitLabel: 'Save changes',
+          initialName: _hobbyName,
+          initialDescription: _hobbyDescription,
+          initialReminderEnabled: _reminderEnabled,
+          initialReminderHour: _reminderHour,
+          initialReminderMinute: _reminderMinute,
+        ),
+      ),
     );
 
     if (result == null) return;
+    if (result.action == HobbyEditorAction.delete) {
+      await _controller.removeHobby(widget.hobbyId);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      return;
+    }
     await _controller.updateHobby(
       hobbyId: widget.hobbyId,
       name: result.name,
       description: result.description,
+      reminderEnabled: result.reminderEnabled,
+      reminderHour: result.reminderHour,
+      reminderMinute: result.reminderMinute,
     );
     if (!mounted) return;
     setState(() {
       _hobbyName = result.name;
       _hobbyDescription = result.description;
+      _reminderEnabled = result.reminderEnabled;
+      _reminderHour = result.reminderHour;
+      _reminderMinute = result.reminderMinute;
     });
-  }
-
-  Future<void> _confirmDelete() async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final theme = Theme.of(context);
-
-        return Dialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                colors: [
-                  theme.colorScheme.surfaceContainerHigh,
-                  theme.colorScheme.surfaceContainer,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.delete_forever_outlined,
-                          color: theme.colorScheme.onErrorContainer,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Delete hobby?',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'This removes all logs for this hobby.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('Cancel'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: theme.colorScheme.error,
-                            foregroundColor: theme.colorScheme.onError,
-                          ),
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('Delete'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-
-    if (shouldDelete == true) {
-      await _controller.removeHobby(widget.hobbyId);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    }
   }
 
   int _completionsForYear(Set<String> keys, int year) {
@@ -299,6 +225,11 @@ class _TopPanel extends StatelessWidget {
     required this.totalCompletions,
     required this.thisYearCount,
     required this.last30DaysCount,
+    required this.reminderEnabled,
+    required this.reminderHour,
+    required this.reminderMinute,
+    required this.nextReminder,
+    required this.nextReminderCountdown,
   });
 
   final String hobbyName;
@@ -311,6 +242,11 @@ class _TopPanel extends StatelessWidget {
   final int totalCompletions;
   final int thisYearCount;
   final int last30DaysCount;
+  final bool reminderEnabled;
+  final int? reminderHour;
+  final int? reminderMinute;
+  final DateTime? nextReminder;
+  final String? nextReminderCountdown;
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +321,66 @@ class _TopPanel extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ReminderBadge(
+                icon: reminderEnabled
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                label: reminderEnabled ? 'Reminder enabled' : 'No reminder',
+                foreground: foreground,
+              ),
+              if (reminderEnabled &&
+                  reminderHour != null &&
+                  reminderMinute != null)
+                _ReminderBadge(
+                  icon: Icons.schedule_outlined,
+                  label:
+                      '${reminderHour.toString().padLeft(2, '0')}:${reminderMinute.toString().padLeft(2, '0')}',
+                  foreground: foreground,
+                ),
+            ],
+          ),
+          if (nextReminder != null && nextReminderCountdown != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: foreground.withValues(alpha: 0.12),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.alarm_on_outlined, color: foreground),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Next reminder in $nextReminderCountdown',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: foreground,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${AppDate.prettyLabel(nextReminder!)} at ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: nextReminder!.hour, minute: nextReminder!.minute))}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground.withValues(alpha: 0.88),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,6 +451,44 @@ class _TopPanel extends StatelessWidget {
                 foreground: foreground,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderBadge extends StatelessWidget {
+  const _ReminderBadge({
+    required this.icon,
+    required this.label,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: foreground.withValues(alpha: 0.12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: foreground),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

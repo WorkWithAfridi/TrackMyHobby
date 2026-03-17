@@ -35,4 +35,47 @@ class AppDate {
     final month = months[value.month - 1];
     return '$weekday, $month ${value.day}';
   }
+
+  static DateTime? nextReminderDate({
+    required bool reminderEnabled,
+    required int? reminderHour,
+    required int? reminderMinute,
+    required Set<String> completionKeys,
+    DateTime? now,
+  }) {
+    if (!reminderEnabled || reminderHour == null || reminderMinute == null) {
+      return null;
+    }
+
+    final current = now ?? DateTime.now();
+    final today = dateOnly(current);
+    final todayCompleted = completionKeys.contains(storageKey(today));
+    var scheduled = DateTime(
+      current.year,
+      current.month,
+      current.day,
+      reminderHour,
+      reminderMinute,
+    );
+
+    if (todayCompleted || !scheduled.isAfter(current)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+    return scheduled;
+  }
+
+  static String countdownLabel(DateTime target, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    var diff = target.difference(current);
+    if (diff.isNegative) {
+      diff = Duration.zero;
+    }
+
+    final hours = diff.inHours;
+    final minutes = diff.inMinutes.remainder(60);
+    if (hours > 0) {
+      return '${hours}h ${minutes}m';
+    }
+    return '${minutes}m';
+  }
 }

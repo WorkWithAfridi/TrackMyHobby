@@ -43,6 +43,9 @@ class AppFlowController extends GetxController {
         await databaseService.insertHobby(
           name: hobby.name,
           description: hobby.description,
+          reminderEnabled: false,
+          reminderHour: null,
+          reminderMinute: null,
         );
       }
     }

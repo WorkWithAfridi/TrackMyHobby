@@ -18,24 +18,57 @@ class _OnboardingPageState extends State<OnboardingPage> {
   static const _items = [
     _OnboardingItem(
       icon: Icons.self_improvement_outlined,
-      title: 'Build Time Around What Matters',
+      title: 'Make room for what keeps you feeling alive.',
       subtitle:
-          'Turn hobbies into a ritual with quick daily check-ins that stay private on your device.',
+          'Turn hobbies into a steady ritual with a tracker that feels calm, fast, and easy to return to every day.',
       accent: Color(0xFF0B6E4F),
+      eyebrow: 'Intentional Routine',
+      highlights: [
+        ('Low effort', 'Log progress in seconds, not minutes.'),
+        (
+          'Built for repeat use',
+          'A simple flow that makes daily return feel natural.',
+        ),
+      ],
     ),
     _OnboardingItem(
       icon: Icons.grid_view_rounded,
-      title: 'See Momentum, Not Just Tasks',
+      title: 'See your momentum take shape.',
       subtitle:
-          'Heatmaps, streaks, and monthly patterns make progress feel visible and rewarding.',
+          'Heatmaps, streaks, and rhythm snapshots turn invisible effort into something you can actually feel.',
       accent: Color(0xFF0F766E),
+      eyebrow: 'Visible Progress',
+      highlights: [
+        ('Daily pattern', 'Spot what is working at a glance.'),
+        ('Small wins count', 'Momentum builds even from short sessions.'),
+      ],
+    ),
+    _OnboardingItem(
+      icon: Icons.notifications_active_outlined,
+      title: 'Use reminders that respect your attention.',
+      subtitle:
+          'Enable reminders only for the hobbies you want, choose the time, and get nudged only when that hobby is still undone today.',
+      accent: Color(0xFFD97706),
+      eyebrow: 'Smart Reminders',
+      highlights: [
+        ('Per hobby control', 'Each hobby can have its own reminder time.'),
+        (
+          'No unnecessary pings',
+          'Finished hobbies stay quiet for the rest of the day.',
+        ),
+      ],
     ),
     _OnboardingItem(
       icon: Icons.verified_user_outlined,
-      title: 'Private, Calm, and Account-Free',
+      title: 'Private, focused, and fully yours.',
       subtitle:
-          'No signups, no noise, and no tracking. Just a focused space to keep showing up.',
-      accent: Color(0xFFD97706),
+          'No account, no noise, and no tracking. Just a personal system that stays on your device.',
+      accent: Color(0xFF7C3AED),
+      eyebrow: 'Private By Default',
+      highlights: [
+        ('Offline-first', 'Your data stays local on your device.'),
+        ('No signup wall', 'Open the app and start immediately.'),
+      ],
     ),
   ];
 
@@ -109,7 +142,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             ),
                           ),
                           child: Text(
-                            'Welcome',
+                            'Track My Hobby',
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -166,6 +199,29 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 child: Column(
                                   children: [
                                     Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        color: item.accent.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.eyebrow,
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              color: item.accent,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Container(
                                       width: 96,
                                       height: 96,
                                       decoration: BoxDecoration(
@@ -219,31 +275,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 children: [
                                   Expanded(
                                     child: _ValueCard(
-                                      title: index == 0
-                                          ? '2 taps a day'
-                                          : index == 1
-                                          ? 'Visual streaks'
-                                          : 'Offline-first',
-                                      subtitle: index == 0
-                                          ? 'Fast enough to keep the habit.'
-                                          : index == 1
-                                          ? 'Progress you can actually feel.'
-                                          : 'Your data stays on your device.',
+                                      title: item.highlights[0].$1,
+                                      subtitle: item.highlights[0].$2,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: _ValueCard(
-                                      title: index == 0
-                                          ? 'No pressure'
-                                          : index == 1
-                                          ? 'Daily rhythm'
-                                          : 'No account',
-                                      subtitle: index == 0
-                                          ? 'Low-friction tracking builds consistency.'
-                                          : index == 1
-                                          ? 'Small wins add up over time.'
-                                          : 'Open the app and start immediately.',
+                                      title: item.highlights[1].$1,
+                                      subtitle: item.highlights[1].$2,
                                     ),
                                   ),
                                 ],
@@ -391,10 +431,14 @@ class _OnboardingItem {
     required this.title,
     required this.subtitle,
     required this.accent,
+    required this.eyebrow,
+    required this.highlights,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final Color accent;
+  final String eyebrow;
+  final List<(String, String)> highlights;
 }

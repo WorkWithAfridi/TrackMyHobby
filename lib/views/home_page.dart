@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import '../controllers/hobby_controller.dart';
 import '../models/hobby_insight.dart';
 import '../utils/app_date.dart';
-import '../widgets/hobby_name_dialog.dart';
+import 'hobby_editor_page.dart';
 import 'hobby_detail_page.dart';
 import 'settings_page.dart';
 
@@ -167,6 +167,9 @@ class HomePage extends GetView<HobbyController> {
                                 hobbyId: summary.hobby.id,
                                 hobbyName: summary.hobby.name,
                                 hobbyDescription: summary.hobby.description,
+                                reminderEnabled: summary.hobby.reminderEnabled,
+                                reminderHour: summary.hobby.reminderHour,
+                                reminderMinute: summary.hobby.reminderMinute,
                               ),
                             ),
                           );
@@ -195,18 +198,30 @@ class HomePage extends GetView<HobbyController> {
   }
 
   Future<void> _showAddDialog(BuildContext context) async {
-    final result = await showHobbyNameDialog(
-      context: context,
-      title: 'Create hobby',
-      subtitle: 'Name something you want to keep returning to.',
-      confirmLabel: 'Create',
-      icon: Icons.add_circle_outline,
+    final result = await Navigator.of(context).push<HobbyEditorResult>(
+      MaterialPageRoute(
+        builder: (_) => const HobbyEditorPage(
+          title: 'Create hobby',
+          submitLabel: 'Create',
+          initialName: '',
+          initialDescription: '',
+          initialReminderEnabled: false,
+          initialReminderHour: null,
+          initialReminderMinute: null,
+        ),
+      ),
     );
 
     if (result != null) {
+      if (result.action == HobbyEditorAction.delete) {
+        return;
+      }
       await controller.addHobby(
         name: result.name,
         description: result.description,
+        reminderEnabled: result.reminderEnabled,
+        reminderHour: result.reminderHour,
+        reminderMinute: result.reminderMinute,
       );
     }
   }
@@ -318,6 +333,16 @@ class _HobbyCard extends StatelessWidget {
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
+                                if (summary.hobby.reminderEnabled) ...[
+                                  const SizedBox(height: 8),
+                                  _ReminderStatusChip(
+                                    label:
+                                        summary.hobby.reminderHour != null &&
+                                            summary.hobby.reminderMinute != null
+                                        ? 'Reminder ${summary.hobby.reminderHour!.toString().padLeft(2, '0')}:${summary.hobby.reminderMinute!.toString().padLeft(2, '0')}'
+                                        : 'Reminder enabled',
+                                  ),
+                                ],
                                 if (summary.hobby.description
                                     .trim()
                                     .isNotEmpty) ...[
@@ -403,6 +428,42 @@ class _HobbyCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ReminderStatusChip extends StatelessWidget {
+  const _ReminderStatusChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.9),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.notifications_active_outlined,
+            size: 16,
+            color: theme.colorScheme.onTertiaryContainer,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onTertiaryContainer,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

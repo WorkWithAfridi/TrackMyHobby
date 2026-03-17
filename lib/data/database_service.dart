@@ -6,7 +6,7 @@ import '../utils/app_date.dart';
 
 class DatabaseService {
   static const _databaseName = 'track_my_hobby.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
 
   Database? _db;
 
@@ -28,6 +28,9 @@ class DatabaseService {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             description TEXT NOT NULL DEFAULT '',
+            reminder_enabled INTEGER NOT NULL DEFAULT 0,
+            reminder_hour INTEGER,
+            reminder_minute INTEGER,
             created_at TEXT NOT NULL
           )
         ''');
@@ -53,6 +56,17 @@ class DatabaseService {
             "ALTER TABLE hobbies ADD COLUMN description TEXT NOT NULL DEFAULT ''",
           );
         }
+        if (oldVersion < 3) {
+          await db.execute(
+            "ALTER TABLE hobbies ADD COLUMN reminder_enabled INTEGER NOT NULL DEFAULT 0",
+          );
+          await db.execute(
+            "ALTER TABLE hobbies ADD COLUMN reminder_hour INTEGER",
+          );
+          await db.execute(
+            "ALTER TABLE hobbies ADD COLUMN reminder_minute INTEGER",
+          );
+        }
       },
     );
   }
@@ -71,10 +85,19 @@ class DatabaseService {
     return rows.map(Hobby.fromMap).toList();
   }
 
-  Future<int> insertHobby({required String name, String? description}) async {
+  Future<int> insertHobby({
+    required String name,
+    String? description,
+    required bool reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
+  }) async {
     return _database.insert('hobbies', {
       'name': name.trim(),
       'description': description?.trim() ?? '',
+      'reminder_enabled': reminderEnabled ? 1 : 0,
+      'reminder_hour': reminderEnabled ? reminderHour : null,
+      'reminder_minute': reminderEnabled ? reminderMinute : null,
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -87,10 +110,19 @@ class DatabaseService {
     required int hobbyId,
     required String name,
     String? description,
+    required bool reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
   }) async {
     await _database.update(
       'hobbies',
-      {'name': name.trim(), 'description': description?.trim() ?? ''},
+      {
+        'name': name.trim(),
+        'description': description?.trim() ?? '',
+        'reminder_enabled': reminderEnabled ? 1 : 0,
+        'reminder_hour': reminderEnabled ? reminderHour : null,
+        'reminder_minute': reminderEnabled ? reminderMinute : null,
+      },
       where: 'id = ?',
       whereArgs: [hobbyId],
     );
@@ -143,7 +175,7 @@ class DatabaseService {
     final logs = await _database.query('hobby_logs', orderBy: 'id ASC');
 
     return {
-      'version': 1,
+      'version': 2,
       'exported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,
@@ -164,6 +196,9 @@ class DatabaseService {
         'id': e['id'] as int,
         'name': e['name'] as String,
         'description': (e['description'] as String?) ?? '',
+        'reminder_enabled': ((e['reminder_enabled'] as int?) ?? 0),
+        'reminder_hour': e['reminder_hour'] as int?,
+        'reminder_minute': e['reminder_minute'] as int?,
         'created_at': e['created_at'] as String,
       };
     }).toList();
