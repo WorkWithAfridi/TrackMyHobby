@@ -61,6 +61,27 @@ class HomePage extends GetView<HobbyController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _TopStatusChip(
+                            icon: Icons.wb_sunny_outlined,
+                            label: _dayPhaseLabel(),
+                          ),
+                          _TopStatusChip(
+                            icon: Icons.auto_graph_rounded,
+                            label:
+                                '${controller.completedTodayCount}/${controller.hobbyCount} done today',
+                          ),
+                          _TopStatusChip(
+                            icon: Icons.notifications_active_outlined,
+                            label:
+                                '${controller.summaries.where((s) => s.hobby.reminderEnabled).length} reminders active',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       Text(
                         _headlineForToday(),
                         style: theme.textTheme.headlineMedium?.copyWith(
@@ -70,7 +91,7 @@ class HomePage extends GetView<HobbyController> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Tiny daily check-ins compound into momentum. Keep the streak gentle, visible, and yours.',
+                        _subheadlineForToday(),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.4,
@@ -195,6 +216,29 @@ class HomePage extends GetView<HobbyController> {
     if (hour < 12) return 'Start your day with a small win.';
     if (hour < 18) return 'Keep today moving forward.';
     return 'Close the day with progress.';
+  }
+
+  String _dayPhaseLabel() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Morning focus';
+    if (hour < 18) return 'Afternoon rhythm';
+    return 'Evening reset';
+  }
+
+  String _subheadlineForToday() {
+    final hobbyCount = controller.hobbyCount;
+    final completed = controller.completedTodayCount;
+
+    if (hobbyCount == 0) {
+      return 'Create a few spaces for the parts of life you want to keep returning to, then let the dashboard make consistency visible.';
+    }
+    if (completed == 0) {
+      return 'Nothing is done yet today, which means the next check-in creates the first spark of momentum.';
+    }
+    if (completed == hobbyCount) {
+      return 'Everything is marked for today. Your system is quiet, clear, and fully on track.';
+    }
+    return 'Tiny daily check-ins compound into momentum. You are already in motion, and the rest is just follow-through.';
   }
 
   Future<void> _showAddDialog(BuildContext context) async {
@@ -546,9 +590,47 @@ class _DashboardCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '${controller.completedTodayCount}/${controller.hobbyCount} hobbies done today',
+                _dashboardLeadLine(),
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: foreground.withValues(alpha: 0.88),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: foreground.withValues(alpha: 0.1),
+                  border: Border.all(color: foreground.withValues(alpha: 0.12)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(_dashboardFocusIcon(), size: 20, color: foreground),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _dashboardFocusTitle(),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: foreground,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _dashboardFocusBody(),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: foreground.withValues(alpha: 0.88),
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
@@ -595,6 +677,80 @@ class _DashboardCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  String _dashboardLeadLine() {
+    return '${controller.completedTodayCount}/${controller.hobbyCount} hobbies done today';
+  }
+
+  String _dashboardFocusTitle() {
+    if (controller.hobbyCount == 0) {
+      return 'Your dashboard starts with one hobby.';
+    }
+    if (controller.completedTodayCount == 0) {
+      return 'Pick the easiest win first.';
+    }
+    if (controller.completedTodayCount == controller.hobbyCount) {
+      return 'You are fully complete for today.';
+    }
+    return 'Momentum is already building.';
+  }
+
+  String _dashboardFocusBody() {
+    if (controller.hobbyCount == 0) {
+      return 'Create a hobby space, add a reminder if you want one, and let the app turn consistency into something you can see.';
+    }
+    if (controller.completedTodayCount == 0) {
+      return 'One quick check-in is enough to change the tone of the whole dashboard.';
+    }
+    if (controller.completedTodayCount == controller.hobbyCount) {
+      return 'Everything is marked, reminders can stay quiet, and tomorrow has a clean runway.';
+    }
+    return 'A few things are already done. Keep the chain moving while the day is still open.';
+  }
+
+  IconData _dashboardFocusIcon() {
+    if (controller.hobbyCount == 0) return Icons.add_task_outlined;
+    if (controller.completedTodayCount == 0) return Icons.flag_outlined;
+    if (controller.completedTodayCount == controller.hobbyCount) {
+      return Icons.verified_outlined;
+    }
+    return Icons.trending_up_rounded;
+  }
+}
+
+class _TopStatusChip extends StatelessWidget {
+  const _TopStatusChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: theme.colorScheme.surface.withValues(alpha: 0.9),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: theme.colorScheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
