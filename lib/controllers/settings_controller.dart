@@ -72,9 +72,65 @@ class SettingsController extends GetxController {
       brightness: brightness,
     );
     final isDark = brightness == Brightness.dark;
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme().apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
+    final baseTextTheme = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+    ).textTheme;
+    final bodyTextTheme = GoogleFonts.manropeTextTheme(
+      baseTextTheme,
+    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    final headingTextTheme = GoogleFonts.outfitTextTheme(
+      baseTextTheme,
+    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    final textTheme = bodyTextTheme.copyWith(
+      displayLarge: headingTextTheme.displayLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.8,
+      ),
+      displayMedium: headingTextTheme.displayMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.7,
+      ),
+      displaySmall: headingTextTheme.displaySmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.55,
+      ),
+      headlineLarge: headingTextTheme.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.55,
+      ),
+      headlineMedium: headingTextTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+      ),
+      headlineSmall: headingTextTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
+      ),
+      titleLarge: headingTextTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+      ),
+      titleMedium: headingTextTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+      titleSmall: headingTextTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: bodyTextTheme.bodyLarge?.copyWith(
+        height: 1.45,
+        letterSpacing: 0,
+      ),
+      bodyMedium: bodyTextTheme.bodyMedium?.copyWith(height: 1.45),
+      bodySmall: bodyTextTheme.bodySmall?.copyWith(height: 1.4),
+      labelLarge: bodyTextTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+      labelMedium: bodyTextTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
     );
 
     return ThemeData(
@@ -94,7 +150,7 @@ class SettingsController extends GetxController {
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
       cardTheme: CardThemeData(
@@ -116,7 +172,7 @@ class SettingsController extends GetxController {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           textStyle: textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -127,7 +183,7 @@ class SettingsController extends GetxController {
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           textStyle: textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -140,7 +196,7 @@ class SettingsController extends GetxController {
         backgroundColor: scheme.primary,
         extendedTextStyle: textTheme.titleSmall?.copyWith(
           color: scheme.onPrimary,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),

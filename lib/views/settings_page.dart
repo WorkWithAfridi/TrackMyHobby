@@ -41,18 +41,24 @@ class SettingsPage extends GetView<SettingsController> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             _HeroCard(
-              title: 'Preferences',
-              subtitle: 'Personalize look and behavior for your device.',
+              title: 'Shape the app around your rhythm',
+              subtitle:
+                  'Tune the look, protect your data, and keep the experience feeling distinctly yours.',
             ),
             const SizedBox(height: 14),
-            Text('General', style: theme.textTheme.titleLarge),
+            Text(
+              'General',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 10),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.palette_outlined),
                 title: const Text('Theme & appearance'),
                 subtitle: Text(
-                  '${controller.selectedPalette.label} • ${controller.themeModeLabel}',
+                  '${controller.selectedPalette.label} palette • ${controller.themeModeLabel} mode',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
@@ -65,14 +71,19 @@ class SettingsPage extends GetView<SettingsController> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Data', style: theme.textTheme.titleLarge),
+            Text(
+              'Data',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 10),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.backup_outlined),
                 title: const Text('Backup data'),
                 subtitle: const Text(
-                  'Export hobbies and logs as JSON or Excel, then share or save.',
+                  'Export hobbies, reminders, and logs as JSON or Excel, then save or share the file.',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: () => _backupData(context, databaseService),
@@ -86,7 +97,7 @@ class SettingsPage extends GetView<SettingsController> {
                 leading: const Icon(Icons.restore_page_outlined),
                 title: const Text('Restore data'),
                 subtitle: const Text(
-                  'Import and replace current data from JSON or Excel backup.',
+                  'Import a backup and replace what is currently stored on this device.',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: () =>
@@ -104,7 +115,7 @@ class SettingsPage extends GetView<SettingsController> {
                 ),
                 title: const Text('Reset all data'),
                 subtitle: const Text(
-                  'Delete all hobbies and activity logs stored on this device.',
+                  'Remove every hobby, reminder, and activity log stored locally.',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: () => _confirmResetData(context, hobbyController),

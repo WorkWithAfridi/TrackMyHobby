@@ -18,8 +18,9 @@ class ThemeSettingsPage extends GetView<SettingsController> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             _SectionTitle(
-              title: 'Theme mode',
-              subtitle: 'Follow system or force light/dark mode.',
+              title: 'Lighting',
+              subtitle:
+                  'Follow the device or choose the mood that fits your space.',
             ),
             const SizedBox(height: 10),
             Card(
@@ -43,8 +44,9 @@ class ThemeSettingsPage extends GetView<SettingsController> {
             ),
             const SizedBox(height: 16),
             _SectionTitle(
-              title: 'Color themes',
-              subtitle: 'Pick one of 11 curated palettes.',
+              title: 'Color direction',
+              subtitle:
+                  'Pick from 11 curated palettes with a cleaner, richer tone system.',
             ),
             const SizedBox(height: 10),
             ...SettingsController.palettes.map((palette) {
@@ -65,7 +67,7 @@ class ThemeSettingsPage extends GetView<SettingsController> {
                       const SizedBox(width: 6),
                       _ColorDot(color: darkPrimary),
                       const SizedBox(width: 8),
-                      Text(selected ? 'Selected' : 'Tap to apply'),
+                      Text(selected ? 'Active palette' : 'Tap to preview'),
                     ],
                   ),
                   trailing: Icon(
