@@ -106,23 +106,29 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
   Future<void> loadHobbies() async {
     loading.value = true;
-    final hobbies = await _databaseService.getHobbies();
+    try {
+      final hobbies = await _databaseService.getHobbies();
 
-    final nextSummaries = <HobbySummary>[];
-    for (final hobby in hobbies) {
-      final keys = await _databaseService.getCompletionKeys(hobby.id);
-      nextSummaries.add(
-        HobbySummary(
-          hobby: hobby,
-          insight: _buildInsight(keys),
-          completionKeys: keys,
-        ),
-      );
+      final nextSummaries = <HobbySummary>[];
+      for (final hobby in hobbies) {
+        final keys = await _databaseService.getCompletionKeys(hobby.id);
+        nextSummaries.add(
+          HobbySummary(
+            hobby: hobby,
+            insight: _buildInsight(keys),
+            completionKeys: keys,
+          ),
+        );
+      }
+
+      summaries.assignAll(nextSummaries);
+      await _syncReminderSchedules();
+    } catch (error, stackTrace) {
+      debugPrint('Failed to load hobbies: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      loading.value = false;
     }
-
-    summaries.assignAll(nextSummaries);
-    await _syncReminderSchedules();
-    loading.value = false;
   }
 
   Future<void> addHobby({
@@ -272,18 +278,29 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
       insight: _buildInsight(nextKeys),
       completionKeys: nextKeys,
     );
-    await _notificationService.syncReminder(existingSummary.hobby, nextKeys);
-    _markReminderSyncFresh();
+    try {
+      await _notificationService.syncReminder(existingSummary.hobby, nextKeys);
+      _markReminderSyncFresh();
+    } catch (error, stackTrace) {
+      debugPrint('Failed to sync hobby reminder: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   Future<void> _syncReminderSchedules() async {
-    await _notificationService.syncAllReminders(
-      summaries
-          .map((summary) => (summary.hobby, summary.completionKeys))
-          .toList(),
-    );
-    _markReminderSyncFresh();
-    _scheduleMidnightRefresh();
+    try {
+      await _notificationService.syncAllReminders(
+        summaries
+            .map((summary) => (summary.hobby, summary.completionKeys))
+            .toList(),
+      );
+      _markReminderSyncFresh();
+    } catch (error, stackTrace) {
+      debugPrint('Failed to sync reminder schedules: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _scheduleMidnightRefresh();
+    }
   }
 
   void _markReminderSyncFresh() {

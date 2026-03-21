@@ -19,22 +19,32 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   Uint8List? _androidLargeIconBytes;
+  bool _available = false;
 
   Future<void> init() async {
-    tz.initializeTimeZones();
-    await _configureTimezone();
-    await _loadAssets();
+    try {
+      tz.initializeTimeZones();
+      await _configureTimezone();
+      await _loadAssets();
 
-    const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-      macOS: DarwinInitializationSettings(),
-    );
+      const initializationSettings = InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
+        macOS: DarwinInitializationSettings(),
+      );
 
-    await _plugin.initialize(initializationSettings);
+      await _plugin.initialize(initializationSettings);
+      _available = true;
+    } catch (error, stackTrace) {
+      _available = false;
+      debugPrint('Notification service unavailable: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   Future<bool> ensurePermissionsGranted() async {
+    if (!_available) return false;
+
     var granted = true;
 
     final android = _plugin
@@ -79,6 +89,8 @@ class NotificationService {
   }
 
   Future<void> syncReminder(Hobby hobby, Set<String> completionKeys) async {
+    if (!_available) return;
+
     if (!hobby.reminderEnabled ||
         hobby.reminderHour == null ||
         hobby.reminderMinute == null) {
@@ -121,6 +133,8 @@ class NotificationService {
   Future<void> syncAllReminders(
     List<(Hobby hobby, Set<String> completionKeys)> items,
   ) async {
+    if (!_available) return;
+
     await _plugin.cancelAll();
     for (final item in items) {
       await syncReminder(item.$1, item.$2);
@@ -128,10 +142,14 @@ class NotificationService {
   }
 
   Future<void> cancelReminder(int hobbyId) async {
+    if (!_available) return;
+
     await _plugin.cancel(hobbyId);
   }
 
   Future<void> cancelAllReminders() async {
+    if (!_available) return;
+
     await _plugin.cancelAll();
   }
 
