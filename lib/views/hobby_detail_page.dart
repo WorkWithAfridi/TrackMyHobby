@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:vibration/vibration.dart';
 
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
@@ -103,7 +106,10 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                 hobbyName: _hobbyName,
                 hobbyDescription: _hobbyDescription,
                 todayCompleted: todayCompleted,
-                onToggleToday: () => _controller.toggleDay(today),
+                onToggleToday: () {
+                  unawaited(_vibrateToggle());
+                  _controller.toggleDay(today);
+                },
                 todayLabel: AppDate.prettyLabel(today),
                 currentStreak: insight.currentStreak,
                 longestStreak: insight.longestStreak,
@@ -149,7 +155,10 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                     YearMonthHeatmap(
                       year: currentYear,
                       completionKeys: _controller.selectedCompletions.toSet(),
-                      onDateTap: _controller.toggleDay,
+                      onDateTap: (date) {
+                        unawaited(_vibrateToggle());
+                        _controller.toggleDay(date);
+                      },
                     ),
                   ],
                 ),
@@ -210,6 +219,16 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       }
     }
     return count;
+  }
+
+  Future<void> _vibrateToggle() async {
+    if (await Vibration.hasCustomVibrationsSupport()) {
+      await Vibration.vibrate(duration: 32, amplitude: 180);
+      return;
+    }
+    if (await Vibration.hasVibrator()) {
+      await Vibration.vibrate(duration: 32);
+    }
   }
 }
 

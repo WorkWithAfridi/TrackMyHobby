@@ -162,27 +162,7 @@ class HomePage extends GetView<HobbyController> {
                     onReorderStart: (_) => unawaited(_vibrateDragStart()),
                     onReorderEnd: (_) => unawaited(_vibrateDrop()),
                     onReorder: controller.reorderSummaries,
-                    proxyDecorator: (child, index, animation) {
-                      return AnimatedBuilder(
-                        animation: animation,
-                        child: child,
-                        builder: (context, proxyChild) {
-                          final lift = Curves.easeOut.transform(animation.value);
-                          return Transform.scale(
-                            scale: 1 + (0.02 * lift),
-                            child: Material(
-                              color: Colors.transparent,
-                              elevation: 14 * lift,
-                              borderRadius: BorderRadius.circular(28),
-                              shadowColor: theme.colorScheme.primary.withValues(
-                                alpha: 0.22,
-                              ),
-                              child: proxyChild,
-                            ),
-                          );
-                        },
-                      );
-                    },
+                    proxyDecorator: (child, index, animation) => child,
                     itemBuilder: (context, index) {
                       final summary = controller.summaries[index];
                       final insight = summary.insight;
@@ -351,180 +331,158 @@ class _HobbyCard extends StatelessWidget {
     final accent = doneToday
         ? theme.colorScheme.primary
         : theme.colorScheme.secondary;
-    final outerSurface = Color.lerp(
-      theme.scaffoldBackgroundColor,
-      accent,
-      0.08,
-    )!;
     final innerSurface = Color.lerp(theme.colorScheme.surface, accent, 0.08)!;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(28),
-      onTap: onTap,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          color: outerSurface,
-          border: Border.all(color: accent.withValues(alpha: 0.3), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              colors: [innerSurface, theme.colorScheme.surfaceContainerLow],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            BoxShadow(
-              color: accent.withValues(alpha: 0.08),
-              blurRadius: 26,
-              offset: const Offset(0, 16),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
             ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                colors: [innerSurface, theme.colorScheme.surfaceContainerLow],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
               ),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+              BoxShadow(
+                color: accent.withValues(alpha: 0.08),
+                blurRadius: 26,
+                offset: const Offset(0, 16),
               ),
-            ),
-            child: Stack(
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(999),
-                                    color: accent.withValues(alpha: 0.12),
-                                  ),
-                                  child: Text(
-                                    doneToday
-                                        ? 'On track today'
-                                        : 'Ready for today',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: accent,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  summary.hobby.name,
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                if (summary.hobby.reminderEnabled) ...[
-                                  const SizedBox(height: 8),
-                                  _ReminderStatusChip(
-                                    label:
-                                        summary.hobby.reminderHour != null &&
-                                            summary.hobby.reminderMinute != null
-                                        ? 'Reminder ${summary.hobby.reminderHour!.toString().padLeft(2, '0')}:${summary.hobby.reminderMinute!.toString().padLeft(2, '0')}'
-                                        : 'Reminder enabled',
-                                  ),
-                                ],
-                                if (summary.hobby.description
-                                    .trim()
-                                    .isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    summary.hobby.description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: accent.withValues(alpha: 0.12),
+                            ),
+                            child: Text(
+                              doneToday ? 'On track today' : 'Ready for today',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: accent,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          _TodayBadge(
-                            doneToday: doneToday,
-                            onTap: onToggleToday,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          _MetricChip(
-                            icon: Icons.local_fire_department_outlined,
-                            label: 'Current',
-                            value: '${insight.currentStreak}d',
-                          ),
-                          const SizedBox(width: 8),
-                          _MetricChip(
-                            icon: Icons.workspace_premium_outlined,
-                            label: 'Best',
-                            value: '${insight.longestStreak}d',
-                          ),
-                          const SizedBox(width: 8),
-                          _MetricChip(
-                            icon: Icons.check_circle_outline,
-                            label: 'Total',
-                            value: '${insight.totalCompletions}',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
+                          const SizedBox(height: 10),
                           Text(
-                            'Last 30 days',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '$last30 / 30',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: accent,
+                            summary.hobby.name,
+                            style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
                           ),
+                          if (summary.hobby.reminderEnabled) ...[
+                            const SizedBox(height: 8),
+                            _ReminderStatusChip(
+                              label:
+                                  summary.hobby.reminderHour != null &&
+                                      summary.hobby.reminderMinute != null
+                                  ? 'Reminder ${summary.hobby.reminderHour!.toString().padLeft(2, '0')}:${summary.hobby.reminderMinute!.toString().padLeft(2, '0')}'
+                                  : 'Reminder enabled',
+                            ),
+                          ],
+                          if (summary.hobby.description.trim().isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              summary.hobby.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: math.min(last30 / 30, 1),
-                          minHeight: 10,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
-                          valueColor: AlwaysStoppedAnimation<Color>(accent),
-                        ),
+                    ),
+                    const SizedBox(width: 10),
+                    _TodayBadge(
+                      doneToday: doneToday,
+                      onTap: onToggleToday,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _MetricChip(
+                      icon: Icons.local_fire_department_outlined,
+                      label: 'Current',
+                      value: '${insight.currentStreak}d',
+                    ),
+                    const SizedBox(width: 8),
+                    _MetricChip(
+                      icon: Icons.workspace_premium_outlined,
+                      label: 'Best',
+                      value: '${insight.longestStreak}d',
+                    ),
+                    const SizedBox(width: 8),
+                    _MetricChip(
+                      icon: Icons.check_circle_outline,
+                      label: 'Total',
+                      value: '${insight.totalCompletions}',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Text(
+                      'Last 30 days',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(height: 14),
-                      _MiniMonthHeatmap(completionKeys: summary.completionKeys),
-                    ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$last30 / 30',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: math.min(last30 / 30, 1),
+                    minHeight: 10,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
                   ),
                 ),
+                const SizedBox(height: 14),
+                _MiniMonthHeatmap(completionKeys: summary.completionKeys),
               ],
             ),
           ),
@@ -973,6 +931,16 @@ class _TodayBadge extends StatelessWidget {
   final bool doneToday;
   final VoidCallback onTap;
 
+  Future<void> _vibrateToggle() async {
+    if (await Vibration.hasCustomVibrationsSupport()) {
+      await Vibration.vibrate(duration: 32, amplitude: 180);
+      return;
+    }
+    if (await Vibration.hasVibrator()) {
+      await Vibration.vibrate(duration: 32);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -981,7 +949,10 @@ class _TodayBadge extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
+        onTap: () {
+          unawaited(_vibrateToggle());
+          onTap();
+        },
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
