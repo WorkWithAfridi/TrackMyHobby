@@ -11,12 +11,14 @@ class YearMonthHeatmap extends StatelessWidget {
     this.notesByDateKey = const {},
     required this.year,
     required this.onDateTap,
+    this.showMonthlyReflections = false,
   });
 
   final Set<String> completionKeys;
   final Map<String, String> notesByDateKey;
   final int year;
   final ValueChanged<DateTime> onDateTap;
+  final bool showMonthlyReflections;
 
   static const _monthLabels = [
     'January',
@@ -61,6 +63,7 @@ class YearMonthHeatmap extends StatelessWidget {
                 completionKeys: completionKeys,
                 notesByDateKey: notesByDateKey,
                 onDateTap: onDateTap,
+                showMonthlyReflections: showMonthlyReflections,
               ),
             );
           }),
@@ -79,6 +82,7 @@ class MonthHeatmapCard extends StatelessWidget {
     required this.completionKeys,
     required this.notesByDateKey,
     required this.onDateTap,
+    this.showMonthlyReflections = false,
   });
 
   final String title;
@@ -87,6 +91,7 @@ class MonthHeatmapCard extends StatelessWidget {
   final Set<String> completionKeys;
   final Map<String, String> notesByDateKey;
   final ValueChanged<DateTime> onDateTap;
+  final bool showMonthlyReflections;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +101,12 @@ class MonthHeatmapCard extends StatelessWidget {
     final daysInMonth = DateTime(year, month + 1, 0).day;
     final offset = (first.weekday + 6) % 7;
     final cells = math.max(42, offset + daysInMonth);
+    final monthlyReflections = notesByDateKey.entries.where((entry) {
+      final date = AppDate.parseStorageKey(entry.key);
+      return date.year == year &&
+          date.month == month &&
+          entry.value.trim().isNotEmpty;
+    }).toList()..sort((a, b) => b.key.compareTo(a.key));
     const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
     return Container(
@@ -215,6 +226,53 @@ class MonthHeatmapCard extends StatelessWidget {
               );
             },
           ),
+          if (showMonthlyReflections && monthlyReflections.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Reflections',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...monthlyReflections.map((reflection) {
+              final date = AppDate.parseStorageKey(reflection.key);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => onDateTap(date),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${AppDate.prettyLabel(date)}: ',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.4,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(
+                            text: reflection.value.trim(),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );

@@ -512,16 +512,12 @@ class _CalendarPage extends StatefulWidget {
 
 class _CalendarPageState extends State<_CalendarPage> {
   late int _selectedYear;
-  int? _selectedReflectionYear;
-  int? _selectedReflectionMonth;
 
   @override
   void initState() {
     super.initState();
     final today = AppDate.dateOnly(DateTime.now());
     _selectedYear = today.year;
-    _selectedReflectionYear = today.year;
-    _selectedReflectionMonth = today.month;
   }
 
   @override
@@ -540,15 +536,6 @@ class _CalendarPageState extends State<_CalendarPage> {
         if (!availableYears.contains(_selectedYear)) {
           _selectedYear = today.year;
         }
-        final reflectionMonths = _monthsForYear(
-          sortedEntries,
-          _selectedReflectionYear,
-        );
-        final reflectionEntries = _filteredReflections(
-          sortedEntries,
-          year: _selectedReflectionYear,
-          month: _selectedReflectionMonth,
-        );
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -615,37 +602,10 @@ class _CalendarPageState extends State<_CalendarPage> {
                         if (entry.hasNote) entry.dateKey: entry.note,
                     },
                     onDateTap: widget.onDateTap,
+                    showMonthlyReflections: true,
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 18),
-            _ReflectionsPanel(
-              entries: reflectionEntries,
-              years: availableYears,
-              selectedYear: _selectedReflectionYear,
-              selectedMonth: _selectedReflectionMonth,
-              monthsForSelectedYear: reflectionMonths,
-              onYearSelected: (year) {
-                setState(() {
-                  _selectedReflectionYear = year;
-                  final nextMonths = _monthsForYear(sortedEntries, year);
-                  if (_selectedReflectionMonth != null &&
-                      !nextMonths.contains(_selectedReflectionMonth)) {
-                    _selectedReflectionMonth = null;
-                  }
-                });
-              },
-              onMonthSelected: (month) {
-                setState(() {
-                  _selectedReflectionMonth = month;
-                });
-              },
-              onOpenMonth: (entry) {
-                setState(() {
-                  _selectedYear = entry.date.year;
-                });
-              },
             ),
           ],
         );
@@ -658,32 +618,6 @@ class _CalendarPageState extends State<_CalendarPage> {
       ..add(currentYear);
     final sorted = years.toList()..sort((a, b) => b.compareTo(a));
     return sorted;
-  }
-
-  List<int> _monthsForYear(List<HobbyLogEntry> entries, int? year) {
-    if (year == null) return <int>[];
-
-    final months =
-        entries
-            .where((entry) => entry.date.year == year)
-            .map((entry) => entry.date.month)
-            .toSet()
-            .toList()
-          ..sort((a, b) => a.compareTo(b));
-    return months;
-  }
-
-  List<HobbyLogEntry> _filteredReflections(
-    List<HobbyLogEntry> entries, {
-    required int? year,
-    required int? month,
-  }) {
-    return entries.where((entry) {
-      if (!entry.hasNote) return false;
-      if (year != null && entry.date.year != year) return false;
-      if (month != null && entry.date.month != month) return false;
-      return true;
-    }).toList();
   }
 }
 
@@ -990,169 +924,6 @@ class _TopPanel extends StatelessWidget {
                 foreground: foreground,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReflectionsPanel extends StatelessWidget {
-  const _ReflectionsPanel({
-    required this.entries,
-    required this.years,
-    required this.selectedYear,
-    required this.selectedMonth,
-    required this.monthsForSelectedYear,
-    required this.onYearSelected,
-    required this.onMonthSelected,
-    required this.onOpenMonth,
-  });
-
-  final List<HobbyLogEntry> entries;
-  final List<int> years;
-  final int? selectedYear;
-  final int? selectedMonth;
-  final List<int> monthsForSelectedYear;
-  final ValueChanged<int?> onYearSelected;
-  final ValueChanged<int?> onMonthSelected;
-  final ValueChanged<HobbyLogEntry> onOpenMonth;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: theme.colorScheme.surface.withValues(alpha: 0.72),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Reflections',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Filter your notes by year and month, or open a reflection\'s month directly from the list.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _FilterDropdown<int?>(
-                label: 'Year',
-                value: selectedYear,
-                items: [
-                  const DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text('All years'),
-                  ),
-                  ...years.map(
-                    (year) => DropdownMenuItem<int?>(
-                      value: year,
-                      child: Text('$year'),
-                    ),
-                  ),
-                ],
-                onChanged: onYearSelected,
-              ),
-              _FilterDropdown<int?>(
-                label: 'Month',
-                value: selectedMonth,
-                items: [
-                  const DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text('All months'),
-                  ),
-                  ...monthsForSelectedYear.map(
-                    (month) => DropdownMenuItem<int?>(
-                      value: month,
-                      child: Text(AppDate.monthLabel(month)),
-                    ),
-                  ),
-                ],
-                onChanged: onMonthSelected,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (entries.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                color: theme.colorScheme.surfaceContainerLow,
-              ),
-              child: Text(
-                'No reflections match the current filters yet.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ...entries.map(
-            (entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  color: theme.colorScheme.surfaceContainerLow,
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.55,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            AppDate.prettyLabel(entry.date),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => onOpenMonth(entry),
-                          child: Text(
-                            AppDate.monthYearLabel(
-                              entry.date.year,
-                              entry.date.month,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      entry.note,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
         ],
       ),
