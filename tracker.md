@@ -1,5 +1,30 @@
 # Release Tracker
 
+## v1.1.0 - 2026-03-26
+
+### Added
+- Added drag-and-drop sorting for hobby cards on the dashboard.
+- Added persistent custom hobby ordering so each user’s preferred card order is saved locally.
+- Added backup and restore support for saved hobby order in both JSON and Excel exports/imports.
+- Added vibration feedback for dashboard card sorting:
+  - vibration when dragging starts
+  - vibration when a card is dropped
+- Added vibration feedback for completion toggles:
+  - `Done today` / `Not done` chips on the dashboard
+  - `Completed` / `Mark done` controls and heatmap day taps on the hobby detail page
+- Added explicit device vibration support through the `vibration` package, including Android vibration permission.
+
+### Updated
+- Updated the dashboard so hobby cards can be reordered without leaving the home screen.
+- Updated card order loading to respect saved `sort_order` instead of creation time.
+- Updated newly created hobbies to be appended to the end of the user’s current custom order.
+- Updated the dragged hobby card presentation so it matches the normal card styling more closely during reordering.
+
+### Fixed
+- Fixed hobby card spacing so dashboard cards align better with the `Today's Momentum` panel.
+- Fixed drag-state visual glitches that introduced extra proxy backgrounds, odd borders, and clipped shadows while reordering.
+- Fixed inconsistent haptic feedback by switching from generic Flutter haptics to explicit device vibration support.
+
 ## v1.0.1 - 2026-03-17
 
 ### Added
