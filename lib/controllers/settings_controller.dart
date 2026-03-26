@@ -18,6 +18,8 @@ class ThemePalette {
 class SettingsController extends GetxController {
   static const _themeIdKey = 'theme_id';
   static const _themeModeKey = 'theme_mode';
+  static const _defaultThemeId = 'slate';
+  static const _defaultThemeMode = ThemeMode.system;
 
   static const palettes = <ThemePalette>[
     ThemePalette(id: 'emerald', label: 'Emerald', seed: Color(0xFF0B6E4F)),
@@ -33,8 +35,8 @@ class SettingsController extends GetxController {
     ThemePalette(id: 'amber', label: 'Amber', seed: Color(0xFFB45309)),
   ];
 
-  final selectedThemeId = palettes.first.id.obs;
-  final themeMode = ThemeMode.light.obs;
+  final selectedThemeId = _defaultThemeId.obs;
+  final themeMode = _defaultThemeMode.obs;
 
   ThemePalette get selectedPalette {
     return palettes.firstWhere(
@@ -60,6 +62,8 @@ class SettingsController extends GetxController {
     final savedThemeId = prefs.getString(_themeIdKey);
     if (savedThemeId != null && palettes.any((p) => p.id == savedThemeId)) {
       selectedThemeId.value = savedThemeId;
+    } else {
+      selectedThemeId.value = _defaultThemeId;
     }
 
     final savedMode = prefs.getString(_themeModeKey);
@@ -255,7 +259,7 @@ class SettingsController extends GetxController {
       case 'dark':
         return ThemeMode.dark;
       default:
-        return ThemeMode.light;
+        return _defaultThemeMode;
     }
   }
 
