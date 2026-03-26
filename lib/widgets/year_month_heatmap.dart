@@ -35,8 +35,6 @@ class YearMonthHeatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = AppDate.dateOnly(DateTime.now());
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -56,11 +54,10 @@ class YearMonthHeatmap extends StatelessWidget {
             final month = i + 1;
             return SizedBox(
               width: cardWidth,
-              child: _MonthCard(
+              child: MonthHeatmapCard(
                 title: _monthLabels[i],
                 year: year,
                 month: month,
-                now: now,
                 completionKeys: completionKeys,
                 notesByDateKey: notesByDateKey,
                 onDateTap: onDateTap,
@@ -73,12 +70,12 @@ class YearMonthHeatmap extends StatelessWidget {
   }
 }
 
-class _MonthCard extends StatelessWidget {
-  const _MonthCard({
+class MonthHeatmapCard extends StatelessWidget {
+  const MonthHeatmapCard({
+    super.key,
     required this.title,
     required this.year,
     required this.month,
-    required this.now,
     required this.completionKeys,
     required this.notesByDateKey,
     required this.onDateTap,
@@ -87,7 +84,6 @@ class _MonthCard extends StatelessWidget {
   final String title;
   final int year;
   final int month;
-  final DateTime now;
   final Set<String> completionKeys;
   final Map<String, String> notesByDateKey;
   final ValueChanged<DateTime> onDateTap;
@@ -95,6 +91,7 @@ class _MonthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final now = AppDate.dateOnly(DateTime.now());
     final first = DateTime(year, month, 1);
     final daysInMonth = DateTime(year, month + 1, 0).day;
     final offset = (first.weekday + 6) % 7;

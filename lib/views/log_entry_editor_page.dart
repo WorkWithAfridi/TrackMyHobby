@@ -20,13 +20,24 @@ Future<LogEntryEditorResult?> showLogEntryEditorPage({
 }) {
   return Navigator.of(context).push<LogEntryEditorResult>(
     MaterialPageRoute(
-      builder: (_) => LogEntryEditorPage(hobbyName: hobbyName, date: date, currentlyCompleted: currentlyCompleted, initialNote: initialNote),
+      builder: (_) => LogEntryEditorPage(
+        hobbyName: hobbyName,
+        date: date,
+        currentlyCompleted: currentlyCompleted,
+        initialNote: initialNote,
+      ),
     ),
   );
 }
 
 class LogEntryEditorPage extends StatefulWidget {
-  const LogEntryEditorPage({super.key, required this.hobbyName, required this.date, required this.currentlyCompleted, required this.initialNote});
+  const LogEntryEditorPage({
+    super.key,
+    required this.hobbyName,
+    required this.date,
+    required this.currentlyCompleted,
+    required this.initialNote,
+  });
 
   final String hobbyName;
   final DateTime date;
@@ -55,9 +66,9 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasNote = widget.initialNote.trim().isNotEmpty;
+    final hasExistingNote = widget.initialNote.trim().isNotEmpty;
     final title = widget.currentlyCompleted
-        ? hasNote
+        ? hasExistingNote
               ? 'Edit reflection'
               : 'Add reflection'
         : 'Log today\'s entry';
@@ -74,7 +85,11 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
             gradient: LinearGradient(
               colors: [
                 theme.scaffoldBackgroundColor,
-                Color.lerp(theme.scaffoldBackgroundColor, theme.colorScheme.primary, 0.05)!,
+                Color.lerp(
+                  theme.scaffoldBackgroundColor,
+                  theme.colorScheme.primary,
+                  0.05,
+                )!,
                 theme.scaffoldBackgroundColor,
               ],
               begin: Alignment.topCenter,
@@ -89,13 +104,32 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(30),
                   gradient: LinearGradient(
-                    colors: [theme.colorScheme.primary, Color.lerp(theme.colorScheme.primary, theme.colorScheme.tertiary, 0.4) ?? theme.colorScheme.primary],
+                    colors: [
+                      theme.colorScheme.primary,
+                      Color.lerp(
+                            theme.colorScheme.primary,
+                            theme.colorScheme.tertiary,
+                            0.4,
+                          ) ??
+                          theme.colorScheme.primary,
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  boxShadow: [BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.2), blurRadius: 28, offset: const Offset(0, 18))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.2),
+                      blurRadius: 28,
+                      offset: const Offset(0, 18),
+                    ),
+                  ],
                 ),
-                child: _HeroCopy(title: title, subtitle: subtitle, hobbyName: widget.hobbyName, date: widget.date),
+                child: _HeroCopy(
+                  title: title,
+                  subtitle: subtitle,
+                  hobbyName: widget.hobbyName,
+                  date: widget.date,
+                ),
               ),
               const SizedBox(height: 18),
               Container(
@@ -103,16 +137,28 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
                   color: theme.colorScheme.surface.withValues(alpha: 0.78),
-                  border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Reflection', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      'Reflection',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       'Write a short note about what you did, how it felt, or why today mattered. Keep it brief and honest.',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextField(
@@ -142,29 +188,31 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: () {
-                    Navigator.of(context).pop(const LogEntryEditorResult(action: LogEntryEditorAction.clearCompleted, note: ''));
+                    Navigator.of(context).pop(
+                      const LogEntryEditorResult(
+                        action: LogEntryEditorAction.clearCompleted,
+                        note: '',
+                      ),
+                    );
                   },
                   child: const Text('Mark not done'),
                 ),
-              )
-            else
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop(const LogEntryEditorResult(action: LogEntryEditorAction.saveCompleted, note: ''));
-                  },
-                  child: const Text('Done without note'),
-                ),
               ),
-            const SizedBox(height: 10),
+            if (widget.currentlyCompleted) const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.of(context).pop(LogEntryEditorResult(action: LogEntryEditorAction.saveCompleted, note: _noteController.text.trim()));
+                  Navigator.of(context).pop(
+                    LogEntryEditorResult(
+                      action: LogEntryEditorAction.saveCompleted,
+                      note: _noteController.text.trim(),
+                    ),
+                  );
                 },
-                child: Text(widget.currentlyCompleted ? 'Save changes' : 'Save note & done'),
+                child: Text(
+                  widget.currentlyCompleted ? 'Save changes' : 'Mark done',
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -176,7 +224,12 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
 }
 
 class _HeroCopy extends StatelessWidget {
-  const _HeroCopy({required this.title, required this.subtitle, required this.hobbyName, required this.date});
+  const _HeroCopy({
+    required this.title,
+    required this.subtitle,
+    required this.hobbyName,
+    required this.date,
+  });
 
   final String title;
   final String subtitle;
@@ -186,31 +239,53 @@ class _HeroCopy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final foreground = ThemeData.estimateBrightnessForColor(theme.colorScheme.primary) == Brightness.dark ? Colors.white : Colors.black;
+    final foreground =
+        ThemeData.estimateBrightnessForColor(theme.colorScheme.primary) ==
+            Brightness.dark
+        ? Colors.white
+        : Colors.black;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: foreground.withValues(alpha: 0.12)),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: foreground.withValues(alpha: 0.12),
+          ),
           child: Text(
             AppDate.prettyLabel(date),
-            style: theme.textTheme.labelLarge?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const SizedBox(height: 16),
         Text(
           title,
-          style: theme.textTheme.headlineSmall?.copyWith(color: foreground, fontWeight: FontWeight.w800),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
           hobbyName,
-          style: theme.textTheme.titleLarge?.copyWith(color: foreground.withValues(alpha: 0.96), fontWeight: FontWeight.w700),
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: foreground.withValues(alpha: 0.96),
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 8),
-        Text(subtitle, style: theme.textTheme.bodyLarge?.copyWith(color: foreground.withValues(alpha: 0.88), height: 1.4)),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: foreground.withValues(alpha: 0.88),
+            height: 1.4,
+          ),
+        ),
       ],
     );
   }

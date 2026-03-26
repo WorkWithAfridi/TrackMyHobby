@@ -75,11 +75,27 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
           _controller.selectedLogEntries,
         );
         final selectedKeys = selectedEntries.keys.toSet();
+        final currentMonthCount = selectedEntries.values
+            .where(
+              (entry) =>
+                  entry.date.year == today.year &&
+                  entry.date.month == today.month,
+            )
+            .length;
+        final reflectionCount = selectedEntries.values
+            .where((entry) => entry.hasNote)
+            .length;
+        final currentMonthEntries = selectedEntries.values
+            .where(
+              (entry) =>
+                  entry.date.year == today.year &&
+                  entry.date.month == today.month,
+            )
+            .toList();
         final todayCompleted = _controller.isCompleted(today);
         final todayNote = _controller.noteForSelectedDate(today);
         final thisYear = _completionsForYear(selectedKeys, currentYear);
         final last30 = _controller.completionsInLastDays(selectedKeys, 30);
-        final recentReflections = _recentReflections(selectedEntries);
         final nextReminder = AppDate.nextReminderDate(
           reminderEnabled: _reminderEnabled,
           reminderHour: _reminderHour,
@@ -132,57 +148,27 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                 nextReminderCountdown: nextReminderCountdown,
               ),
               const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  color: theme.colorScheme.surface.withValues(alpha: 0.72),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.6,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$currentYear Calendar Heatmap',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tap any past day to mark progress. A full year view makes consistency feel tangible.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    YearMonthHeatmap(
-                      year: currentYear,
-                      completionKeys: selectedKeys,
-                      notesByDateKey: {
-                        for (final entry in selectedEntries.values)
-                          if (entry.hasNote) entry.dateKey: entry.note,
-                      },
-                      onDateTap: (date) => _openLogEntryEditor(
-                        date: date,
-                        currentlyCompleted:
-                            selectedEntries.containsKey(AppDate.storageKey(date)),
-                        initialNote:
-                            selectedEntries[AppDate.storageKey(date)]?.note ?? '',
-                      ),
-                    ),
-                  ],
-                ),
+              _MonthDetailPanel(
+                year: today.year,
+                month: today.month,
+                entries: currentMonthEntries,
+                completionKeys: selectedKeys,
+                notesByDateKey: {
+                  for (final entry in selectedEntries.values)
+                    if (entry.hasNote) entry.dateKey: entry.note,
+                },
+                onDateTap: _handleCalendarDateTap,
               ),
-              if (recentReflections.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                _ReflectionsPanel(entries: recentReflections),
-              ],
+              const SizedBox(height: 18),
+              _ViewAllRecordsPanel(
+                currentMonthLabel: AppDate.monthYearLabel(
+                  today.year,
+                  today.month,
+                ),
+                currentMonthCount: currentMonthCount,
+                reflectionCount: reflectionCount,
+                onOpenAllRecords: () => _openAllRecordsScreen(),
+              ),
             ],
           ),
         );
@@ -274,10 +260,424 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     );
   }
 
-  List<HobbyLogEntry> _recentReflections(Map<String, HobbyLogEntry> entries) {
-    final reflections = entries.values.where((entry) => entry.hasNote).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-    return reflections.take(8).toList();
+  Future<void> _openAllRecordsScreen() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _CalendarPage(
+          controller: _controller,
+          hobbyName: _hobbyName,
+          onDateTap: _handleCalendarDateTap,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleCalendarDateTap(DateTime date) async {
+    final key = AppDate.storageKey(date);
+    final entry = _controller.selectedLogEntries[key];
+    await _openLogEntryEditor(
+      date: date,
+      currentlyCompleted: entry != null,
+      initialNote: entry?.note ?? '',
+    );
+  }
+}
+
+class _ViewAllRecordsPanel extends StatelessWidget {
+  const _ViewAllRecordsPanel({
+    required this.currentMonthLabel,
+    required this.currentMonthCount,
+    required this.reflectionCount,
+    required this.onOpenAllRecords,
+  });
+
+  final String currentMonthLabel;
+  final int currentMonthCount;
+  final int reflectionCount;
+  final VoidCallback onOpenAllRecords;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 720;
+        return Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            color: theme.colorScheme.surface.withValues(alpha: 0.72),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'All records',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Open the full records view to browse the complete year calendar and all saved reflections in one place.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _DestinationCard(
+                width: compact ? constraints.maxWidth : constraints.maxWidth,
+                title: 'View all records',
+                subtitle:
+                    '$currentMonthLabel - $currentMonthCount entries this month - $reflectionCount notes',
+                icon: Icons.calendar_view_month_outlined,
+                onTap: onOpenAllRecords,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DestinationCard extends StatelessWidget {
+  const _DestinationCard({
+    required this.width,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final double width;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          color: theme.colorScheme.surfaceContainerLow,
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+              ),
+              child: Icon(icon, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthDetailPanel extends StatelessWidget {
+  const _MonthDetailPanel({
+    required this.year,
+    required this.month,
+    required this.entries,
+    required this.completionKeys,
+    required this.notesByDateKey,
+    required this.onDateTap,
+  });
+
+  final int year;
+  final int month;
+  final List<HobbyLogEntry> entries;
+  final Set<String> completionKeys;
+  final Map<String, String> notesByDateKey;
+  final ValueChanged<DateTime> onDateTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final completions = entries.where((entry) => entry.completed).length;
+    final reflections = entries.where((entry) => entry.hasNote).length;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        color: theme.colorScheme.surface.withValues(alpha: 0.72),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${AppDate.monthYearLabel(year, month)} details',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tap a past day to view that date\'s note when one exists, or jump straight into editing the entry.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _SurfaceMetricChip(label: 'Completions', value: '$completions'),
+              _SurfaceMetricChip(label: 'Reflections', value: '$reflections'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          MonthHeatmapCard(
+            title: AppDate.monthYearLabel(year, month),
+            year: year,
+            month: month,
+            completionKeys: completionKeys,
+            notesByDateKey: notesByDateKey,
+            onDateTap: onDateTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarPage extends StatefulWidget {
+  const _CalendarPage({
+    required this.controller,
+    required this.hobbyName,
+    required this.onDateTap,
+  });
+
+  final HobbyController controller;
+  final String hobbyName;
+  final ValueChanged<DateTime> onDateTap;
+
+  @override
+  State<_CalendarPage> createState() => _CalendarPageState();
+}
+
+class _CalendarPageState extends State<_CalendarPage> {
+  late int _selectedYear;
+  int? _selectedReflectionYear;
+  int? _selectedReflectionMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    final today = AppDate.dateOnly(DateTime.now());
+    _selectedYear = today.year;
+    _selectedReflectionYear = today.year;
+    _selectedReflectionMonth = today.month;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = AppDate.dateOnly(DateTime.now());
+
+    return Scaffold(
+      appBar: AppBar(title: Text('${widget.hobbyName} Records')),
+      body: Obx(() {
+        final selectedEntries = Map<String, HobbyLogEntry>.from(
+          widget.controller.selectedLogEntries,
+        );
+        final sortedEntries = selectedEntries.values.toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+        final availableYears = _availableYears(sortedEntries, today.year);
+        if (!availableYears.contains(_selectedYear)) {
+          _selectedYear = today.year;
+        }
+        final reflectionMonths = _monthsForYear(
+          sortedEntries,
+          _selectedReflectionYear,
+        );
+        final reflectionEntries = _filteredReflections(
+          sortedEntries,
+          year: _selectedReflectionYear,
+          month: _selectedReflectionMonth,
+        );
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surface.withValues(alpha: 0.72),
+                border: Border.all(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$_selectedYear calendar heatmap',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'This is the full-year view. Tap any day to view its note or edit the record.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _FilterDropdown<int>(
+                      label: 'Year',
+                      value: _selectedYear,
+                      items: availableYears
+                          .map(
+                            (year) => DropdownMenuItem<int>(
+                              value: year,
+                              child: Text('$year'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _selectedYear = value;
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  YearMonthHeatmap(
+                    year: _selectedYear,
+                    completionKeys: selectedEntries.keys.toSet(),
+                    notesByDateKey: {
+                      for (final entry in selectedEntries.values)
+                        if (entry.hasNote) entry.dateKey: entry.note,
+                    },
+                    onDateTap: widget.onDateTap,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            _ReflectionsPanel(
+              entries: reflectionEntries,
+              years: availableYears,
+              selectedYear: _selectedReflectionYear,
+              selectedMonth: _selectedReflectionMonth,
+              monthsForSelectedYear: reflectionMonths,
+              onYearSelected: (year) {
+                setState(() {
+                  _selectedReflectionYear = year;
+                  final nextMonths = _monthsForYear(sortedEntries, year);
+                  if (_selectedReflectionMonth != null &&
+                      !nextMonths.contains(_selectedReflectionMonth)) {
+                    _selectedReflectionMonth = null;
+                  }
+                });
+              },
+              onMonthSelected: (month) {
+                setState(() {
+                  _selectedReflectionMonth = month;
+                });
+              },
+              onOpenMonth: (entry) {
+                setState(() {
+                  _selectedYear = entry.date.year;
+                });
+              },
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  List<int> _availableYears(List<HobbyLogEntry> entries, int currentYear) {
+    final years = entries.map((entry) => entry.date.year).toSet()
+      ..add(currentYear);
+    final sorted = years.toList()..sort((a, b) => b.compareTo(a));
+    return sorted;
+  }
+
+  List<int> _monthsForYear(List<HobbyLogEntry> entries, int? year) {
+    if (year == null) return <int>[];
+
+    final months =
+        entries
+            .where((entry) => entry.date.year == year)
+            .map((entry) => entry.date.month)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.compareTo(b));
+    return months;
+  }
+
+  List<HobbyLogEntry> _filteredReflections(
+    List<HobbyLogEntry> entries, {
+    required int? year,
+    required int? month,
+  }) {
+    return entries.where((entry) {
+      if (!entry.hasNote) return false;
+      if (year != null && entry.date.year != year) return false;
+      if (month != null && entry.date.month != month) return false;
+      return true;
+    }).toList();
   }
 }
 
@@ -502,7 +902,11 @@ class _TopPanel extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.auto_stories_outlined, color: foreground, size: 18),
+                  Icon(
+                    Icons.auto_stories_outlined,
+                    color: foreground,
+                    size: 18,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -557,9 +961,25 @@ class _TopPanel extends StatelessWidget {
 }
 
 class _ReflectionsPanel extends StatelessWidget {
-  const _ReflectionsPanel({required this.entries});
+  const _ReflectionsPanel({
+    required this.entries,
+    required this.years,
+    required this.selectedYear,
+    required this.selectedMonth,
+    required this.monthsForSelectedYear,
+    required this.onYearSelected,
+    required this.onMonthSelected,
+    required this.onOpenMonth,
+  });
 
   final List<HobbyLogEntry> entries;
+  final List<int> years;
+  final int? selectedYear;
+  final int? selectedMonth;
+  final List<int> monthsForSelectedYear;
+  final ValueChanged<int?> onYearSelected;
+  final ValueChanged<int?> onMonthSelected;
+  final ValueChanged<HobbyLogEntry> onOpenMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -578,20 +998,76 @@ class _ReflectionsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Recent reflections',
+            'Reflections',
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'A running view of what your hobby sessions felt like, not just whether they happened.',
+            'Filter your notes by year and month, or open a reflection\'s month directly from the list.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _FilterDropdown<int?>(
+                label: 'Year',
+                value: selectedYear,
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('All years'),
+                  ),
+                  ...years.map(
+                    (year) => DropdownMenuItem<int?>(
+                      value: year,
+                      child: Text('$year'),
+                    ),
+                  ),
+                ],
+                onChanged: onYearSelected,
+              ),
+              _FilterDropdown<int?>(
+                label: 'Month',
+                value: selectedMonth,
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('All months'),
+                  ),
+                  ...monthsForSelectedYear.map(
+                    (month) => DropdownMenuItem<int?>(
+                      value: month,
+                      child: Text(AppDate.monthLabel(month)),
+                    ),
+                  ),
+                ],
+                onChanged: onMonthSelected,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (entries.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: theme.colorScheme.surfaceContainerLow,
+              ),
+              child: Text(
+                'No reflections match the current filters yet.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ...entries.map(
             (entry) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -609,12 +1085,27 @@ class _ReflectionsPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      AppDate.prettyLabel(entry.date),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.primary,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            AppDate.prettyLabel(entry.date),
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => onOpenMonth(entry),
+                          child: Text(
+                            AppDate.monthYearLabel(
+                              entry.date.year,
+                              entry.date.month,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -627,6 +1118,63 @@ class _ReflectionsPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FilterDropdown<T> extends StatelessWidget {
+  const _FilterDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final String label;
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 170,
+      child: DropdownButtonFormField<T>(
+        initialValue: value,
+        items: items,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+    );
+  }
+}
+
+class _SurfaceMetricChip extends StatelessWidget {
+  const _SurfaceMetricChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surfaceContainerLow,
+      ),
+      child: Text(
+        '$value $label',
+        style: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

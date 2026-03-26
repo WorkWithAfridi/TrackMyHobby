@@ -1,4 +1,20 @@
 class AppDate {
+  static const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
   static DateTime dateOnly(DateTime value) {
     return DateTime(value.year, value.month, value.day);
   }
@@ -15,25 +31,17 @@ class AppDate {
   }
 
   static String prettyLabel(DateTime value) {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
     final weekday = weekdays[value.weekday - 1];
     final month = months[value.month - 1];
     return '$weekday, $month ${value.day}';
+  }
+
+  static String monthLabel(int month) {
+    return months[month - 1];
+  }
+
+  static String monthYearLabel(int year, int month) {
+    return '${monthLabel(month)} $year';
   }
 
   static DateTime? nextReminderDate({
