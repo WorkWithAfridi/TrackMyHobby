@@ -130,7 +130,8 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                 hobbyDescription: _hobbyDescription,
                 todayCompleted: todayCompleted,
                 todayNote: todayNote,
-                onToggleToday: () => _openLogEntryEditor(
+                onToggleToday: () => unawaited(_quickToggleToday(today)),
+                onAddReflectionToday: () => _openLogEntryEditor(
                   date: today,
                   currentlyCompleted: todayCompleted,
                   initialNote: todayNote,
@@ -225,6 +226,11 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       }
     }
     return count;
+  }
+
+  Future<void> _quickToggleToday(DateTime date) async {
+    unawaited(_vibrateToggle());
+    await _controller.toggleDayForHobby(widget.hobbyId, date);
   }
 
   Future<void> _vibrateToggle() async {
@@ -688,6 +694,7 @@ class _TopPanel extends StatelessWidget {
     required this.todayCompleted,
     required this.todayNote,
     required this.onToggleToday,
+    required this.onAddReflectionToday,
     required this.todayLabel,
     required this.currentStreak,
     required this.longestStreak,
@@ -706,6 +713,7 @@ class _TopPanel extends StatelessWidget {
   final bool todayCompleted;
   final String todayNote;
   final VoidCallback onToggleToday;
+  final VoidCallback onAddReflectionToday;
   final String todayLabel;
   final int currentStreak;
   final int longestStreak;
@@ -919,6 +927,35 @@ class _TopPanel extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+          if (todayCompleted && todayNote.trim().isEmpty) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onAddReflectionToday,
+                icon: Icon(
+                  Icons.edit_note_outlined,
+                  color: foreground,
+                  size: 18,
+                ),
+                label: Text(
+                  'Add a quick reflection',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: foreground,
+                  backgroundColor: foreground.withValues(alpha: 0.12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
               ),
             ),
           ],
