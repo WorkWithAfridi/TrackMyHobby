@@ -234,6 +234,14 @@ class MonthHeatmapCard extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(height: 2),
+            Text(
+              'Tap any note to open the full reflection.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.3,
+              ),
+            ),
             const SizedBox(height: 6),
             ...monthlyReflections.map((reflection) {
               final date = AppDate.parseStorageKey(reflection.key);
@@ -242,31 +250,48 @@ class MonthHeatmapCard extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),
                   onTap: () => onDateTap(date),
-                  child: Padding(
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
+                      horizontal: 8,
+                      vertical: 8,
                     ),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${AppDate.prettyLabel(date)}: ',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              height: 1.4,
-                              fontWeight: FontWeight.w800,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.5),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${AppDate.prettyLabel(date)}: ',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: reflection.value.trim(),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          TextSpan(
-                            text: reflection.value.trim(),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
                 ),

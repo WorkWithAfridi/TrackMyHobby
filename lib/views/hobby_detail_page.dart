@@ -488,6 +488,7 @@ class _MonthDetailPanel extends StatelessWidget {
             completionKeys: completionKeys,
             notesByDateKey: notesByDateKey,
             onDateTap: onDateTap,
+            showMonthlyReflections: true,
           ),
         ],
       ),
