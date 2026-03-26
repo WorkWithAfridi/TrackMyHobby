@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controllers/hobby_controller.dart';
@@ -155,10 +156,32 @@ class HomePage extends GetView<HobbyController> {
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
-                  sliver: SliverList.separated(
+                  sliver: SliverReorderableList(
                     itemCount: controller.summaries.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 14),
+                    onReorderStart: (_) => HapticFeedback.mediumImpact(),
+                    onReorderEnd: (_) => HapticFeedback.selectionClick(),
+                    onReorder: controller.reorderSummaries,
+                    proxyDecorator: (child, index, animation) {
+                      return AnimatedBuilder(
+                        animation: animation,
+                        child: child,
+                        builder: (context, proxyChild) {
+                          final lift = Curves.easeOut.transform(animation.value);
+                          return Transform.scale(
+                            scale: 1 + (0.02 * lift),
+                            child: Material(
+                              color: Colors.transparent,
+                              elevation: 14 * lift,
+                              borderRadius: BorderRadius.circular(28),
+                              shadowColor: theme.colorScheme.primary.withValues(
+                                alpha: 0.22,
+                              ),
+                              child: proxyChild,
+                            ),
+                          );
+                        },
+                      );
+                    },
                     itemBuilder: (context, index) {
                       final summary = controller.summaries[index];
                       final insight = summary.insight;
@@ -170,31 +193,44 @@ class HomePage extends GetView<HobbyController> {
                         AppDate.storageKey(DateTime.now()),
                       );
 
-                      return _HobbyCard(
-                        summary: summary,
-                        insight: insight,
-                        last30: last30,
-                        doneToday: doneToday,
-                        onToggleToday: () => controller.toggleDayForHobby(
-                          summary.hobby.id,
-                          DateTime.now(),
+                      return Padding(
+                        key: ValueKey(summary.hobby.id),
+                        padding: EdgeInsets.only(
+                          bottom: index == controller.summaries.length - 1
+                              ? 0
+                              : 14,
                         ),
-                        onTap: () async {
-                          await controller.selectHobby(summary.hobby.id);
-                          if (!context.mounted) return;
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => HobbyDetailPage(
-                                hobbyId: summary.hobby.id,
-                                hobbyName: summary.hobby.name,
-                                hobbyDescription: summary.hobby.description,
-                                reminderEnabled: summary.hobby.reminderEnabled,
-                                reminderHour: summary.hobby.reminderHour,
-                                reminderMinute: summary.hobby.reminderMinute,
-                              ),
+                        child: ReorderableDelayedDragStartListener(
+                          index: index,
+                          child: _HobbyCard(
+                            summary: summary,
+                            insight: insight,
+                            last30: last30,
+                            doneToday: doneToday,
+                            onToggleToday: () => controller.toggleDayForHobby(
+                              summary.hobby.id,
+                              DateTime.now(),
                             ),
-                          );
-                        },
+                            onTap: () async {
+                              await controller.selectHobby(summary.hobby.id);
+                              if (!context.mounted) return;
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => HobbyDetailPage(
+                                    hobbyId: summary.hobby.id,
+                                    hobbyName: summary.hobby.name,
+                                    hobbyDescription: summary.hobby.description,
+                                    reminderEnabled:
+                                        summary.hobby.reminderEnabled,
+                                    reminderHour: summary.hobby.reminderHour,
+                                    reminderMinute:
+                                        summary.hobby.reminderMinute,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       );
                     },
                   ),

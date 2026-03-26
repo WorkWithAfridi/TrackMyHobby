@@ -287,6 +287,42 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  Future<void> reorderSummaries(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 ||
+        oldIndex >= summaries.length ||
+        newIndex < 0 ||
+        newIndex > summaries.length) {
+      return;
+    }
+
+    var targetIndex = newIndex;
+    if (targetIndex > oldIndex) {
+      targetIndex -= 1;
+    }
+    if (targetIndex == oldIndex) return;
+
+    final reordered = summaries.toList();
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(targetIndex, moved);
+
+    final normalized = <HobbySummary>[];
+    for (var index = 0; index < reordered.length; index++) {
+      final summary = reordered[index];
+      normalized.add(
+        HobbySummary(
+          hobby: summary.hobby.copyWith(sortOrder: index),
+          insight: summary.insight,
+          completionKeys: summary.completionKeys,
+        ),
+      );
+    }
+
+    summaries.assignAll(normalized);
+    await _databaseService.updateHobbyOrder(
+      normalized.map((summary) => summary.hobby.id).toList(),
+    );
+  }
+
   Future<void> _syncReminderSchedules() async {
     try {
       await _notificationService.syncAllReminders(

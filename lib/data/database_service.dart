@@ -6,7 +6,7 @@ import '../utils/app_date.dart';
 
 class DatabaseService {
   static const _databaseName = 'track_my_hobby.db';
-  static const _databaseVersion = 3;
+  static const _databaseVersion = 4;
 
   Database? _db;
 
@@ -28,6 +28,7 @@ class DatabaseService {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             description TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL,
             reminder_enabled INTEGER NOT NULL DEFAULT 0,
             reminder_hour INTEGER,
             reminder_minute INTEGER,
@@ -67,6 +68,24 @@ class DatabaseService {
             "ALTER TABLE hobbies ADD COLUMN reminder_minute INTEGER",
           );
         }
+        if (oldVersion < 4) {
+          await db.execute(
+            "ALTER TABLE hobbies ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0",
+          );
+          final rows = await db.query(
+            'hobbies',
+            columns: ['id'],
+            orderBy: 'created_at ASC, id ASC',
+          );
+          for (var index = 0; index < rows.length; index++) {
+            await db.update(
+              'hobbies',
+              {'sort_order': index},
+              where: 'id = ?',
+              whereArgs: [rows[index]['id']],
+            );
+          }
+        }
       },
     );
   }
@@ -80,7 +99,10 @@ class DatabaseService {
   }
 
   Future<List<Hobby>> getHobbies() async {
-    final rows = await _database.query('hobbies', orderBy: 'created_at ASC');
+    final rows = await _database.query(
+      'hobbies',
+      orderBy: 'sort_order ASC, created_at ASC, id ASC',
+    );
 
     return rows.map(Hobby.fromMap).toList();
   }
@@ -92,9 +114,11 @@ class DatabaseService {
     int? reminderHour,
     int? reminderMinute,
   }) async {
+    final nextSortOrder = await _nextSortOrder();
     return _database.insert('hobbies', {
       'name': name.trim(),
       'description': description?.trim() ?? '',
+      'sort_order': nextSortOrder,
       'reminder_enabled': reminderEnabled ? 1 : 0,
       'reminder_hour': reminderEnabled ? reminderHour : null,
       'reminder_minute': reminderEnabled ? reminderMinute : null,
@@ -170,12 +194,28 @@ class DatabaseService {
     return rows.map((row) => row['date_key'] as String).toSet();
   }
 
+  Future<void> updateHobbyOrder(List<int> orderedIds) async {
+    await _database.transaction((txn) async {
+      for (var index = 0; index < orderedIds.length; index++) {
+        await txn.update(
+          'hobbies',
+          {'sort_order': index},
+          where: 'id = ?',
+          whereArgs: [orderedIds[index]],
+        );
+      }
+    });
+  }
+
   Future<Map<String, Object?>> exportSnapshot() async {
-    final hobbies = await _database.query('hobbies', orderBy: 'id ASC');
+    final hobbies = await _database.query(
+      'hobbies',
+      orderBy: 'sort_order ASC, id ASC',
+    );
     final logs = await _database.query('hobby_logs', orderBy: 'id ASC');
 
     return {
-      'version': 2,
+      'version': 3,
       'exported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,
@@ -191,11 +231,14 @@ class DatabaseService {
       );
     }
 
-    final hobbies = rawHobbies.cast<Map>().map((e) {
+    final hobbies = rawHobbies.cast<Map>().asMap().entries.map((entry) {
+      final index = entry.key;
+      final e = entry.value;
       return {
         'id': e['id'] as int,
         'name': e['name'] as String,
         'description': (e['description'] as String?) ?? '',
+        'sort_order': (e['sort_order'] as int?) ?? index,
         'reminder_enabled': ((e['reminder_enabled'] as int?) ?? 0),
         'reminder_hour': e['reminder_hour'] as int?,
         'reminder_minute': e['reminder_minute'] as int?,
@@ -224,5 +267,13 @@ class DatabaseService {
         await txn.insert('hobby_logs', log);
       }
     });
+  }
+
+  Future<int> _nextSortOrder() async {
+    final rows = await _database.rawQuery(
+      'SELECT COALESCE(MAX(sort_order), -1) AS max_sort_order FROM hobbies',
+    );
+    final maxSortOrder = rows.first['max_sort_order'] as int? ?? -1;
+    return maxSortOrder + 1;
   }
 }
