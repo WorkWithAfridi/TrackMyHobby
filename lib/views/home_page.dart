@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:vibration/vibration.dart';
 
 import '../controllers/hobby_controller.dart';
 import '../models/hobby_insight.dart';
@@ -158,8 +159,8 @@ class HomePage extends GetView<HobbyController> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
                   sliver: SliverReorderableList(
                     itemCount: controller.summaries.length,
-                    onReorderStart: (_) => HapticFeedback.mediumImpact(),
-                    onReorderEnd: (_) => HapticFeedback.selectionClick(),
+                    onReorderStart: (_) => unawaited(_vibrateDragStart()),
+                    onReorderEnd: (_) => unawaited(_vibrateDrop()),
                     onReorder: controller.reorderSummaries,
                     proxyDecorator: (child, index, animation) {
                       return AnimatedBuilder(
@@ -303,6 +304,26 @@ class HomePage extends GetView<HobbyController> {
         reminderHour: result.reminderHour,
         reminderMinute: result.reminderMinute,
       );
+    }
+  }
+
+  Future<void> _vibrateDragStart() async {
+    if (await Vibration.hasCustomVibrationsSupport()) {
+      await Vibration.vibrate(duration: 35, amplitude: 180);
+      return;
+    }
+    if (await Vibration.hasVibrator()) {
+      await Vibration.vibrate(duration: 35);
+    }
+  }
+
+  Future<void> _vibrateDrop() async {
+    if (await Vibration.hasCustomVibrationsSupport()) {
+      await Vibration.vibrate(pattern: [0, 24, 32, 46], intensities: [140, 220]);
+      return;
+    }
+    if (await Vibration.hasVibrator()) {
+      await Vibration.vibrate(duration: 55);
     }
   }
 }
