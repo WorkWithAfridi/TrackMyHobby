@@ -364,6 +364,7 @@ class SettingsPage extends GetView<SettingsController> {
       ex.TextCellValue('hobby_id'),
       ex.TextCellValue('date_key'),
       ex.TextCellValue('completed'),
+      ex.TextCellValue('note'),
     ]);
 
     final hobbies = (snapshot['hobbies'] as List).cast<Map>();
@@ -388,6 +389,7 @@ class SettingsPage extends GetView<SettingsController> {
         ex.IntCellValue(_toInt(row['hobby_id'])),
         ex.TextCellValue('${row['date_key']}'),
         ex.IntCellValue(_toInt(row['completed'])),
+        ex.TextCellValue('${row['note'] ?? ''}'),
       ]);
     }
 
@@ -432,11 +434,12 @@ class SettingsPage extends GetView<SettingsController> {
         'hobby_id': _toInt(_cellValue(row, 1)),
         'date_key': '${_cellValue(row, 2)}',
         'completed': _toInt(_cellValue(row, 3)),
+        'note': '${_cellValue(row, 4) ?? ''}',
       });
     }
 
     return {
-      'version': 3,
+      'version': 4,
       'imported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,

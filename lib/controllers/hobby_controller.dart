@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../data/database_service.dart';
 import '../models/hobby.dart';
 import '../models/hobby_insight.dart';
+import '../models/hobby_log_entry.dart';
 import '../services/notification_service.dart';
 import '../utils/app_date.dart';
 
@@ -13,12 +14,18 @@ class HobbySummary {
   const HobbySummary({
     required this.hobby,
     required this.insight,
-    required this.completionKeys,
+    required this.logEntries,
   });
 
   final Hobby hobby;
   final HobbyInsight insight;
-  final Set<String> completionKeys;
+  final Map<String, HobbyLogEntry> logEntries;
+
+  Set<String> get completionKeys => logEntries.keys.toSet();
+
+  String noteForDate(DateTime date) {
+    return logEntries[AppDate.storageKey(date)]?.note ?? '';
+  }
 }
 
 class HobbyController extends GetxController with WidgetsBindingObserver {
@@ -29,7 +36,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
   final summaries = <HobbySummary>[].obs;
   final loading = false.obs;
-  final selectedCompletions = <String>{}.obs;
+  final selectedLogEntries = <String, HobbyLogEntry>{}.obs;
   final selectedInsight = const HobbyInsight(
     totalCompletions: 0,
     currentStreak: 0,
@@ -51,7 +58,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
   int get completedTodayCount {
     final todayKey = AppDate.storageKey(DateTime.now());
-    return summaries.where((s) => s.completionKeys.contains(todayKey)).length;
+    return summaries.where((s) => s.logEntries.containsKey(todayKey)).length;
   }
 
   int get activeStreakCount {
@@ -111,12 +118,12 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
       final nextSummaries = <HobbySummary>[];
       for (final hobby in hobbies) {
-        final keys = await _databaseService.getCompletionKeys(hobby.id);
+        final entries = await _databaseService.getLogEntries(hobby.id);
         nextSummaries.add(
           HobbySummary(
             hobby: hobby,
-            insight: _buildInsight(keys),
-            completionKeys: keys,
+            insight: _buildInsight(entries.keys.toSet()),
+            logEntries: entries,
           ),
         );
       }
@@ -156,7 +163,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     await _notificationService.cancelReminder(hobbyId);
     if (_selectedHobbyId == hobbyId) {
       _selectedHobbyId = null;
-      selectedCompletions.clear();
+      selectedLogEntries.clear();
       selectedInsight.value = const HobbyInsight(
         totalCompletions: 0,
         currentStreak: 0,
@@ -192,7 +199,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     await _databaseService.clearAllData();
     await _notificationService.cancelAllReminders();
     summaries.clear();
-    selectedCompletions.clear();
+    selectedLogEntries.clear();
     selectedInsight.value = const HobbyInsight(
       totalCompletions: 0,
       currentStreak: 0,
@@ -204,15 +211,19 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
   Future<void> selectHobby(int hobbyId) async {
     _selectedHobbyId = hobbyId;
-    final keys = await _databaseService.getCompletionKeys(hobbyId);
-    selectedCompletions
+    final entries = await _databaseService.getLogEntries(hobbyId);
+    selectedLogEntries
       ..clear()
-      ..addAll(keys);
-    selectedInsight.value = _buildInsight(keys);
+      ..addAll(entries);
+    selectedInsight.value = _buildInsight(entries.keys.toSet());
   }
 
   bool isCompleted(DateTime date) {
-    return selectedCompletions.contains(AppDate.storageKey(date));
+    return selectedLogEntries.containsKey(AppDate.storageKey(date));
+  }
+
+  String noteForSelectedDate(DateTime date) {
+    return selectedLogEntries[AppDate.storageKey(date)]?.note ?? '';
   }
 
   int completionsInLastDays(Set<String> keys, int days) {
@@ -237,6 +248,48 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     await toggleDayForHobby(hobbyId, date);
   }
 
+  Future<void> saveDayLog({
+    required int hobbyId,
+    required DateTime date,
+    required bool completed,
+    String? note,
+  }) async {
+    final key = AppDate.storageKey(date);
+    final summaryIndex = summaries.indexWhere(
+      (summary) => summary.hobby.id == hobbyId,
+    );
+    if (summaryIndex == -1) return;
+
+    final existingSummary = summaries[summaryIndex];
+    await _databaseService.setCompletion(
+      hobbyId: hobbyId,
+      date: date,
+      completed: completed,
+      note: note,
+    );
+
+    final nextEntries = existingSummary.logEntries.map(
+      (entryKey, entry) => MapEntry(entryKey, entry),
+    );
+    if (completed) {
+      nextEntries[key] = HobbyLogEntry(
+        hobbyId: hobbyId,
+        dateKey: key,
+        completed: true,
+        note: note?.trim() ?? '',
+      );
+    } else {
+      nextEntries.remove(key);
+    }
+
+    _applyUpdatedEntries(
+      hobbyId: hobbyId,
+      summaryIndex: summaryIndex,
+      hobby: existingSummary.hobby,
+      nextEntries: nextEntries,
+    );
+  }
+
   Future<void> toggleDayForHobby(int hobbyId, DateTime date) async {
     final key = AppDate.storageKey(date);
     final summaryIndex = summaries.indexWhere(
@@ -247,44 +300,15 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     final isSelectedHobby = _selectedHobbyId == hobbyId;
     final existingSummary = summaries[summaryIndex];
     final currentlyCompleted = isSelectedHobby
-        ? selectedCompletions.contains(key)
-        : existingSummary.completionKeys.contains(key);
+        ? selectedLogEntries.containsKey(key)
+        : existingSummary.logEntries.containsKey(key);
 
-    await _databaseService.setCompletion(
+    await saveDayLog(
       hobbyId: hobbyId,
       date: date,
       completed: !currentlyCompleted,
+      note: currentlyCompleted ? null : '',
     );
-
-    final nextKeys = isSelectedHobby
-        ? selectedCompletions.toSet()
-        : existingSummary.completionKeys.toSet();
-
-    if (currentlyCompleted) {
-      nextKeys.remove(key);
-    } else {
-      nextKeys.add(key);
-    }
-
-    if (isSelectedHobby) {
-      selectedCompletions
-        ..clear()
-        ..addAll(nextKeys);
-      selectedInsight.value = _buildInsight(nextKeys);
-    }
-
-    summaries[summaryIndex] = HobbySummary(
-      hobby: existingSummary.hobby,
-      insight: _buildInsight(nextKeys),
-      completionKeys: nextKeys,
-    );
-    try {
-      await _notificationService.syncReminder(existingSummary.hobby, nextKeys);
-      _markReminderSyncFresh();
-    } catch (error, stackTrace) {
-      debugPrint('Failed to sync hobby reminder: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
   }
 
   Future<void> reorderSummaries(int oldIndex, int newIndex) async {
@@ -312,7 +336,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
         HobbySummary(
           hobby: summary.hobby.copyWith(sortOrder: index),
           insight: summary.insight,
-          completionKeys: summary.completionKeys,
+          logEntries: summary.logEntries,
         ),
       );
     }
@@ -431,5 +455,38 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     }
 
     return longest;
+  }
+
+  void _applyUpdatedEntries({
+    required int hobbyId,
+    required int summaryIndex,
+    required Hobby hobby,
+    required Map<String, HobbyLogEntry> nextEntries,
+  }) {
+    if (_selectedHobbyId == hobbyId) {
+      selectedLogEntries
+        ..clear()
+        ..addAll(nextEntries);
+      selectedInsight.value = _buildInsight(nextEntries.keys.toSet());
+    }
+
+    summaries[summaryIndex] = HobbySummary(
+      hobby: hobby,
+      insight: _buildInsight(nextEntries.keys.toSet()),
+      logEntries: nextEntries,
+    );
+    _syncReminderForUpdatedEntries(hobby, nextEntries.keys.toSet());
+  }
+
+  void _syncReminderForUpdatedEntries(Hobby hobby, Set<String> completionKeys) {
+    () async {
+      try {
+        await _notificationService.syncReminder(hobby, completionKeys);
+        _markReminderSyncFresh();
+      } catch (error, stackTrace) {
+        debugPrint('Failed to sync hobby reminder: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }();
   }
 }

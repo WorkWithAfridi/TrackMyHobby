@@ -5,9 +5,11 @@ import 'package:get/get.dart';
 import 'package:vibration/vibration.dart';
 
 import '../controllers/hobby_controller.dart';
+import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
 import '../widgets/year_month_heatmap.dart';
 import 'hobby_editor_page.dart';
+import 'log_entry_editor_page.dart';
 
 class HobbyDetailPage extends StatefulWidget {
   const HobbyDetailPage({
@@ -69,10 +71,15 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       ),
       body: Obx(() {
         final insight = _controller.selectedInsight.value;
-        final selectedKeys = _controller.selectedCompletions.toSet();
+        final selectedEntries = Map<String, HobbyLogEntry>.from(
+          _controller.selectedLogEntries,
+        );
+        final selectedKeys = selectedEntries.keys.toSet();
         final todayCompleted = _controller.isCompleted(today);
+        final todayNote = _controller.noteForSelectedDate(today);
         final thisYear = _completionsForYear(selectedKeys, currentYear);
         final last30 = _controller.completionsInLastDays(selectedKeys, 30);
+        final recentReflections = _recentReflections(selectedEntries);
         final nextReminder = AppDate.nextReminderDate(
           reminderEnabled: _reminderEnabled,
           reminderHour: _reminderHour,
@@ -106,10 +113,12 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                 hobbyName: _hobbyName,
                 hobbyDescription: _hobbyDescription,
                 todayCompleted: todayCompleted,
-                onToggleToday: () {
-                  unawaited(_vibrateToggle());
-                  _controller.toggleDay(today);
-                },
+                todayNote: todayNote,
+                onToggleToday: () => _openLogEntryEditor(
+                  date: today,
+                  currentlyCompleted: todayCompleted,
+                  initialNote: todayNote,
+                ),
                 todayLabel: AppDate.prettyLabel(today),
                 currentStreak: insight.currentStreak,
                 longestStreak: insight.longestStreak,
@@ -154,15 +163,26 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
                     const SizedBox(height: 14),
                     YearMonthHeatmap(
                       year: currentYear,
-                      completionKeys: _controller.selectedCompletions.toSet(),
-                      onDateTap: (date) {
-                        unawaited(_vibrateToggle());
-                        _controller.toggleDay(date);
+                      completionKeys: selectedKeys,
+                      notesByDateKey: {
+                        for (final entry in selectedEntries.values)
+                          if (entry.hasNote) entry.dateKey: entry.note,
                       },
+                      onDateTap: (date) => _openLogEntryEditor(
+                        date: date,
+                        currentlyCompleted:
+                            selectedEntries.containsKey(AppDate.storageKey(date)),
+                        initialNote:
+                            selectedEntries[AppDate.storageKey(date)]?.note ?? '',
+                      ),
                     ),
                   ],
                 ),
               ),
+              if (recentReflections.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _ReflectionsPanel(entries: recentReflections),
+              ],
             ],
           ),
         );
@@ -230,6 +250,35 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       await Vibration.vibrate(duration: 32);
     }
   }
+
+  Future<void> _openLogEntryEditor({
+    required DateTime date,
+    required bool currentlyCompleted,
+    required String initialNote,
+  }) async {
+    unawaited(_vibrateToggle());
+    final result = await showLogEntryEditorPage(
+      context: context,
+      hobbyName: _hobbyName,
+      date: date,
+      currentlyCompleted: currentlyCompleted,
+      initialNote: initialNote,
+    );
+    if (result == null) return;
+
+    await _controller.saveDayLog(
+      hobbyId: widget.hobbyId,
+      date: date,
+      completed: result.action == LogEntryEditorAction.saveCompleted,
+      note: result.note,
+    );
+  }
+
+  List<HobbyLogEntry> _recentReflections(Map<String, HobbyLogEntry> entries) {
+    final reflections = entries.values.where((entry) => entry.hasNote).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return reflections.take(8).toList();
+  }
 }
 
 class _TopPanel extends StatelessWidget {
@@ -237,6 +286,7 @@ class _TopPanel extends StatelessWidget {
     required this.hobbyName,
     required this.hobbyDescription,
     required this.todayCompleted,
+    required this.todayNote,
     required this.onToggleToday,
     required this.todayLabel,
     required this.currentStreak,
@@ -254,6 +304,7 @@ class _TopPanel extends StatelessWidget {
   final String hobbyName;
   final String hobbyDescription;
   final bool todayCompleted;
+  final String todayNote;
   final VoidCallback onToggleToday;
   final String todayLabel;
   final int currentStreak;
@@ -439,6 +490,34 @@ class _TopPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (todayCompleted && todayNote.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: foreground.withValues(alpha: 0.12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.auto_stories_outlined, color: foreground, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      todayNote,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground.withValues(alpha: 0.9),
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,
@@ -470,6 +549,82 @@ class _TopPanel extends StatelessWidget {
                 foreground: foreground,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReflectionsPanel extends StatelessWidget {
+  const _ReflectionsPanel({required this.entries});
+
+  final List<HobbyLogEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        color: theme.colorScheme.surface.withValues(alpha: 0.72),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Recent reflections',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'A running view of what your hobby sessions felt like, not just whether they happened.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          ...entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: theme.colorScheme.surfaceContainerLow,
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.55,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppDate.prettyLabel(entry.date),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      entry.note,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

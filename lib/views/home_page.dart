@@ -10,6 +10,7 @@ import '../models/hobby_insight.dart';
 import '../utils/app_date.dart';
 import 'hobby_editor_page.dart';
 import 'hobby_detail_page.dart';
+import 'log_entry_editor_page.dart';
 import 'settings_page.dart';
 
 class HomePage extends GetView<HobbyController> {
@@ -173,6 +174,7 @@ class HomePage extends GetView<HobbyController> {
                       final doneToday = summary.completionKeys.contains(
                         AppDate.storageKey(DateTime.now()),
                       );
+                      final todayNote = summary.noteForDate(DateTime.now());
 
                       return Padding(
                         key: ValueKey(summary.hobby.id),
@@ -188,9 +190,11 @@ class HomePage extends GetView<HobbyController> {
                             insight: insight,
                             last30: last30,
                             doneToday: doneToday,
-                            onToggleToday: () => controller.toggleDayForHobby(
-                              summary.hobby.id,
-                              DateTime.now(),
+                            todayNote: todayNote,
+                            onToggleToday: () => _handleDashboardLogTap(
+                              context,
+                              summary: summary,
+                              date: DateTime.now(),
                             ),
                             onTap: () async {
                               await controller.selectHobby(summary.hobby.id);
@@ -287,6 +291,30 @@ class HomePage extends GetView<HobbyController> {
     }
   }
 
+  Future<void> _handleDashboardLogTap(
+    BuildContext context, {
+    required HobbySummary summary,
+    required DateTime date,
+  }) async {
+    final result = await showLogEntryEditorPage(
+      context: context,
+      hobbyName: summary.hobby.name,
+      date: date,
+      currentlyCompleted: summary.completionKeys.contains(
+        AppDate.storageKey(date),
+      ),
+      initialNote: summary.noteForDate(date),
+    );
+    if (result == null) return;
+
+    await controller.saveDayLog(
+      hobbyId: summary.hobby.id,
+      date: date,
+      completed: result.action == LogEntryEditorAction.saveCompleted,
+      note: result.note,
+    );
+  }
+
   Future<void> _vibrateDragStart() async {
     if (await Vibration.hasCustomVibrationsSupport()) {
       await Vibration.vibrate(duration: 35, amplitude: 180);
@@ -314,6 +342,7 @@ class _HobbyCard extends StatelessWidget {
     required this.insight,
     required this.last30,
     required this.doneToday,
+    required this.todayNote,
     required this.onToggleToday,
     required this.onTap,
   });
@@ -322,6 +351,7 @@ class _HobbyCard extends StatelessWidget {
   final HobbyInsight insight;
   final int last30;
   final bool doneToday;
+  final String todayNote;
   final VoidCallback onToggleToday;
   final VoidCallback onTap;
 
@@ -419,6 +449,10 @@ class _HobbyCard extends StatelessWidget {
                                 height: 1.35,
                               ),
                             ),
+                          ],
+                          if (doneToday && todayNote.trim().isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            _ReflectionPreviewChip(note: todayNote),
                           ],
                         ],
                       ),
@@ -520,6 +554,48 @@ class _ReminderStatusChip extends StatelessWidget {
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onTertiaryContainer,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReflectionPreviewChip extends StatelessWidget {
+  const _ReflectionPreviewChip({required this.note});
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.72),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.auto_stories_outlined,
+            size: 18,
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              note,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
             ),
           ),
         ],

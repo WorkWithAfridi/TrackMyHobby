@@ -2,11 +2,12 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/hobby.dart';
+import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
 
 class DatabaseService {
   static const _databaseName = 'track_my_hobby.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
 
   Database? _db;
 
@@ -42,6 +43,7 @@ class DatabaseService {
             hobby_id INTEGER NOT NULL,
             date_key TEXT NOT NULL,
             completed INTEGER NOT NULL DEFAULT 1,
+            note TEXT NOT NULL DEFAULT '',
             FOREIGN KEY (hobby_id) REFERENCES hobbies(id) ON DELETE CASCADE,
             UNIQUE (hobby_id, date_key)
           )
@@ -85,6 +87,11 @@ class DatabaseService {
               whereArgs: [rows[index]['id']],
             );
           }
+        }
+        if (oldVersion < 5) {
+          await db.execute(
+            "ALTER TABLE hobby_logs ADD COLUMN note TEXT NOT NULL DEFAULT ''",
+          );
         }
       },
     );
@@ -163,8 +170,10 @@ class DatabaseService {
     required int hobbyId,
     required DateTime date,
     required bool completed,
+    String? note,
   }) async {
     final key = AppDate.storageKey(date);
+    final trimmedNote = note?.trim() ?? '';
 
     if (!completed) {
       await _database.delete(
@@ -179,19 +188,29 @@ class DatabaseService {
       'hobby_id': hobbyId,
       'date_key': key,
       'completed': 1,
+      'note': trimmedNote,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<Set<String>> getCompletionKeys(int hobbyId) async {
+    final entries = await getLogEntries(hobbyId);
+    return entries.keys.toSet();
+  }
+
+  Future<Map<String, HobbyLogEntry>> getLogEntries(int hobbyId) async {
     final rows = await _database.query(
       'hobby_logs',
-      columns: ['date_key'],
       where: 'hobby_id = ? AND completed = 1',
       whereArgs: [hobbyId],
       orderBy: 'date_key ASC',
     );
 
-    return rows.map((row) => row['date_key'] as String).toSet();
+    final entries = <String, HobbyLogEntry>{};
+    for (final row in rows) {
+      final entry = HobbyLogEntry.fromMap(row);
+      entries[entry.dateKey] = entry;
+    }
+    return entries;
   }
 
   Future<void> updateHobbyOrder(List<int> orderedIds) async {
@@ -215,7 +234,7 @@ class DatabaseService {
     final logs = await _database.query('hobby_logs', orderBy: 'id ASC');
 
     return {
-      'version': 3,
+      'version': 4,
       'exported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,
@@ -252,6 +271,7 @@ class DatabaseService {
         'hobby_id': e['hobby_id'] as int,
         'date_key': e['date_key'] as String,
         'completed': e['completed'] as int,
+        'note': (e['note'] as String?) ?? '',
       };
     }).toList();
 

@@ -8,11 +8,13 @@ class YearMonthHeatmap extends StatelessWidget {
   const YearMonthHeatmap({
     super.key,
     required this.completionKeys,
+    this.notesByDateKey = const {},
     required this.year,
     required this.onDateTap,
   });
 
   final Set<String> completionKeys;
+  final Map<String, String> notesByDateKey;
   final int year;
   final ValueChanged<DateTime> onDateTap;
 
@@ -60,6 +62,7 @@ class YearMonthHeatmap extends StatelessWidget {
                 month: month,
                 now: now,
                 completionKeys: completionKeys,
+                notesByDateKey: notesByDateKey,
                 onDateTap: onDateTap,
               ),
             );
@@ -77,6 +80,7 @@ class _MonthCard extends StatelessWidget {
     required this.month,
     required this.now,
     required this.completionKeys,
+    required this.notesByDateKey,
     required this.onDateTap,
   });
 
@@ -85,6 +89,7 @@ class _MonthCard extends StatelessWidget {
   final int month;
   final DateTime now;
   final Set<String> completionKeys;
+  final Map<String, String> notesByDateKey;
   final ValueChanged<DateTime> onDateTap;
 
   @override
@@ -149,11 +154,13 @@ class _MonthCard extends StatelessWidget {
               final date = DateTime(year, month, day);
               final key = AppDate.storageKey(date);
               final completed = completionKeys.contains(key);
+              final note = notesByDateKey[key]?.trim() ?? '';
               final disabled = date.isAfter(now);
 
               return Tooltip(
-                message:
-                    '${AppDate.prettyLabel(date)} ${completed ? 'completed' : 'not completed'}',
+                message: note.isEmpty
+                    ? '${AppDate.prettyLabel(date)} ${completed ? 'completed' : 'not completed'}'
+                    : '${AppDate.prettyLabel(date)} ${completed ? 'completed' : 'not completed'}\n$note',
                 child: InkWell(
                   borderRadius: BorderRadius.circular(6),
                   onTap: disabled ? null : () => onDateTap(date),
@@ -173,20 +180,38 @@ class _MonthCard extends StatelessWidget {
                         width: 1.3,
                       ),
                     ),
-                    child: Center(
-                      child: Text(
-                        '$day',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: disabled
-                              ? theme.colorScheme.onSurfaceVariant.withValues(
-                                  alpha: 0.55,
-                                )
-                              : completed
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.onSurface,
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Text(
+                            '$day',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: disabled
+                                  ? theme.colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.55)
+                                  : completed
+                                  ? theme.colorScheme.onPrimary
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (note.isNotEmpty)
+                          Positioned(
+                            right: 3,
+                            top: 3,
+                            child: Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: completed
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.tertiary,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
