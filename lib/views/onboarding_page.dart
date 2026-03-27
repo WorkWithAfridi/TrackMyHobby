@@ -21,7 +21,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       title: 'Make room for what keeps you feeling alive.',
       subtitle:
           'Turn hobbies into a steady ritual with a tracker that feels calm, fast, and easy to return to every day.',
-      accent: Color(0xFF0B6E4F),
       eyebrow: 'Intentional Routine',
       highlights: [
         ('Low effort', 'Log progress in seconds, not minutes.'),
@@ -36,7 +35,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       title: 'See your momentum take shape.',
       subtitle:
           'Heatmaps, streaks, and rhythm snapshots turn invisible effort into something you can actually feel.',
-      accent: Color(0xFF0F766E),
       eyebrow: 'Visible Progress',
       highlights: [
         ('Daily pattern', 'Spot what is working at a glance.'),
@@ -48,7 +46,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       title: 'Use reminders that respect your attention.',
       subtitle:
           'Enable reminders only for the hobbies you want, choose the time, and get nudged only when that hobby is still undone today.',
-      accent: Color(0xFFD97706),
       eyebrow: 'Smart Reminders',
       highlights: [
         ('Per hobby control', 'Each hobby can have its own reminder time.'),
@@ -63,7 +60,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       title: 'Private, focused, and fully yours.',
       subtitle:
           'No account, no noise, and no tracking. Just a personal system that stays on your device.',
-      accent: Color(0xFF7C3AED),
       eyebrow: 'Private By Default',
       highlights: [
         ('Offline-first', 'Your data stays local on your device.'),
@@ -87,16 +83,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final item = _items[_page];
-    final accentGlow = Color.lerp(item.accent, Colors.white, 0.55)!;
-
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    final accentSecondary = Color.lerp(
+      theme.colorScheme.primary,
+      theme.colorScheme.tertiary,
+      0.5,
+    )!;
+    final accentGlow = isDark
+        ? theme.colorScheme.primary.withValues(alpha: 0.22)
+        : Color.lerp(theme.colorScheme.primary, Colors.white, 0.55)!;
+    final brandPillColor = isDark
+        ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.88)
+        : Colors.white.withValues(alpha: 0.7);
+    final heroStart = isDark
+        ? Color.lerp(theme.colorScheme.surfaceContainerHigh, accent, 0.18)!
+        : Colors.white.withValues(alpha: 0.96);
+    final heroEnd = isDark
+        ? Color.lerp(theme.colorScheme.surfaceContainer, accent, 0.08)!
+        : Color.lerp(Colors.white, accent, 0.1)!;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
               theme.scaffoldBackgroundColor,
-              Color.lerp(theme.scaffoldBackgroundColor, item.accent, 0.1)!,
+              Color.lerp(theme.scaffoldBackgroundColor, accent, 0.1)!,
               Color.lerp(
                 theme.scaffoldBackgroundColor,
                 theme.colorScheme.surface,
@@ -135,7 +147,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: brandPillColor,
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
                               color: theme.colorScheme.outlineVariant,
@@ -175,22 +187,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(36),
                                   gradient: LinearGradient(
-                                    colors: [
-                                      Colors.white.withValues(alpha: 0.96),
-                                      Color.lerp(
-                                        Colors.white,
-                                        item.accent,
-                                        0.1,
-                                      )!,
-                                    ],
+                                    colors: [heroStart, heroEnd],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: item.accent.withValues(
-                                        alpha: 0.16,
-                                      ),
+                                      color: accent.withValues(alpha: 0.16),
                                       blurRadius: 32,
                                       offset: const Offset(0, 18),
                                     ),
@@ -207,15 +210,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
-                                        color: item.accent.withValues(
-                                          alpha: 0.12,
-                                        ),
+                                        color: accent.withValues(alpha: 0.12),
                                       ),
                                       child: Text(
                                         item.eyebrow,
                                         style: theme.textTheme.labelLarge
                                             ?.copyWith(
-                                              color: item.accent,
+                                              color: accent,
                                               fontWeight: FontWeight.w800,
                                             ),
                                       ),
@@ -227,14 +228,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(28),
                                         gradient: LinearGradient(
-                                          colors: [
-                                            item.accent,
-                                            Color.lerp(
-                                              item.accent,
-                                              theme.colorScheme.tertiary,
-                                              0.5,
-                                            )!,
-                                          ],
+                                          colors: [accent, accentSecondary],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
@@ -251,6 +245,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
+                                            color: theme.colorScheme.onSurface,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: -0.8,
                                           ),
@@ -310,10 +305,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           decoration: BoxDecoration(
                             gradient: selected
                                 ? LinearGradient(
-                                    colors: [
-                                      item.accent,
-                                      theme.colorScheme.primary,
-                                    ],
+                                    colors: [accent, accentSecondary],
                                   )
                                 : null,
                             color: selected
@@ -392,12 +384,16 @@ class _ValueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final valueCardColor = isDark
+        ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.9)
+        : Colors.white.withValues(alpha: 0.7);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: Colors.white.withValues(alpha: 0.7),
+        color: valueCardColor,
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.8),
         ),
@@ -430,7 +426,6 @@ class _OnboardingItem {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.accent,
     required this.eyebrow,
     required this.highlights,
   });
@@ -438,7 +433,6 @@ class _OnboardingItem {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color accent;
   final String eyebrow;
   final List<(String, String)> highlights;
 }

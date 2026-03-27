@@ -44,26 +44,51 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final gradientStart = isDark
+        ? Color.lerp(
+            theme.scaffoldBackgroundColor,
+            theme.colorScheme.primary,
+            0.42,
+          )!
+        : theme.colorScheme.primary;
+    final gradientMid = isDark
+        ? Color.lerp(
+            theme.scaffoldBackgroundColor,
+            theme.colorScheme.secondary,
+            0.28,
+          )!
+        : Color.lerp(
+            theme.colorScheme.primary,
+            theme.colorScheme.secondary,
+            0.3,
+          )!;
+    final gradientEnd = isDark
+        ? Color.lerp(
+            theme.scaffoldBackgroundColor,
+            theme.colorScheme.tertiary,
+            0.22,
+          )!
+        : Color.lerp(
+            theme.colorScheme.primary,
+            theme.colorScheme.tertiary,
+            0.45,
+          )!;
+    final haloColor = isDark
+        ? theme.colorScheme.primary.withValues(alpha: 0.22)
+        : Colors.white.withValues(alpha: 0.18);
+    final badgeColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.14);
+    final loaderSurface = isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : Colors.white.withValues(alpha: 0.08);
 
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              theme.colorScheme.primary,
-              Color.lerp(
-                    theme.colorScheme.primary,
-                    theme.colorScheme.secondary,
-                    0.3,
-                  ) ??
-                  theme.colorScheme.primary,
-              Color.lerp(
-                    theme.colorScheme.primary,
-                    theme.colorScheme.tertiary,
-                    0.45,
-                  ) ??
-                  theme.colorScheme.primary,
-            ],
+            colors: [gradientStart, gradientMid, gradientEnd],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -78,10 +103,7 @@ class _SplashPageState extends State<SplashPage> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [
-                      Colors.white.withValues(alpha: 0.18),
-                      Colors.white.withValues(alpha: 0.0),
-                    ],
+                    colors: [haloColor, Colors.transparent],
                   ),
                 ),
               ),
@@ -95,11 +117,13 @@ class _SplashPageState extends State<SplashPage> {
                       height: 112,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
+                        color: badgeColor,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.22 : 0.12,
+                            ),
                             blurRadius: 26,
                             offset: const Offset(0, 16),
                           ),
@@ -147,7 +171,7 @@ class _SplashPageState extends State<SplashPage> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: loaderSurface,
                       ),
                       child: const SizedBox(
                         width: 24,

@@ -1,5 +1,38 @@
 # Release Tracker
 
+## v1.1.1 - 2026-03-26
+
+### Added
+- Added daily logging and reflection capture so each completed hobby session can include optional notes.
+- Added a dedicated records flow from the hobby detail page:
+  - current month calendar remains visible on the detail screen
+  - `View all records` opens a full-year records screen
+- Added per-month embedded reflection rows directly under calendar cards in both:
+  - the current month section on the hobby detail page
+  - the yearly records screen
+- Added clearer reflection interaction cues in month cards:
+  - bold `Reflections` header
+  - helper text explaining that tapping opens the full reflection
+  - bolded date prefix and trailing chevron on each row
+- Added a small detail-page nudge to encourage adding a reflection when today is marked complete without a note.
+- Added reflection insight chips on dashboard hobby cards to surface today’s note or the latest saved reflection.
+- Added a refreshed app icon.
+
+### Updated
+- Updated the hobby detail page so the top `Completed` / `Mark done` control behaves as a quick toggle instead of opening the reflection editor.
+- Updated calendar date interactions so tapping a logged date opens the edit page directly.
+- Updated the daily log editor to use a single completion action:
+  - if the text field is empty, the day is still marked done
+  - if text is entered, the reflection is saved automatically with the completion
+- Updated the fresh-start theme defaults to:
+  - `Slate` as the default palette
+  - `System` as the default theme mode
+- Updated startup behavior so existing users keep their saved theme and mode preferences unchanged.
+
+### Fixed
+- Fixed dark mode color issues in the splash screen by replacing overly bright gradients and overlays with theme-aware dark styling.
+- Fixed dark mode onboarding surfaces, glow colors, and card backgrounds so the onboarding flow remains readable and visually consistent.
+
 ## v1.1.0 - 2026-03-26
 
 ### Added
