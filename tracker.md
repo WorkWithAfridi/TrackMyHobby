@@ -1,6 +1,6 @@
 # Release Tracker
 
-## v1.2.0 (build 7) — Journal UI refresh
+## v2.0.0 (build 2000) — Journal UI refresh
 
 ### Updated
 - Replaced gradient heroes and dense dashboard cards with warm neutral surfaces, bold date typography, and compact reorderable hobby rows.
