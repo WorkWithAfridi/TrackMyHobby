@@ -1,7 +1,6 @@
 @file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
 
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
@@ -12,9 +11,11 @@ plugins {
 
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+val releaseKeystorePath = providers.environmentVariable("TRACKMYHOBBY_KEYSTORE").orNull
+    ?: keystoreProperties.getProperty("storeFile")
 
 android {
     namespace = "com.workwithafridi.trackmyhobby"
@@ -39,21 +40,20 @@ android {
         versionName = flutter.versionName
     }
 
-        signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = (providers.environmentVariable("TRACKMYHOBBY_KEYSTORE").orNull
-                ?: keystoreProperties.getProperty("storeFile"))?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+    signingConfigs {
+        if (keystorePropertiesFile.isFile) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = releaseKeystorePath?.let { file(it) }
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
         }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }

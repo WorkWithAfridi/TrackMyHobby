@@ -136,6 +136,12 @@ The Android build uses Gradle 9.5.0, Android Gradle Plugin 9.3.1, and Kotlin
 2.4.20 to meet Flutter 3.50.1's build-tool requirements. Legacy Android/Kotlin
 compatibility flags remain enabled for the current Flutter plugin dependencies.
 
+Contributors can run or build a debug APK without a keystore. For a signed
+release, keep a private `android/key.properties` file with `storeFile`,
+`storePassword`, `keyAlias`, and `keyPassword`. Use an absolute keystore path,
+or set `TRACKMYHOBBY_KEYSTORE` to override it for the current build. Without
+local signing configuration, Android release builds are unsigned.
+
 ### Test
 
 ```bash
@@ -331,3 +337,11 @@ When adding new features, this app will stay strongest if it keeps these princip
 ## Release Notes
 
 See [tracker.md](./tracker.md) for version history and release notes.
+
+## Contributing and license
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for local setup and checks.
+
+Track My Hobby is licensed under the [MIT License](LICENSE). The bundled Inter
+font is licensed separately under the [SIL Open Font License](assets/fonts/OFL.txt).
