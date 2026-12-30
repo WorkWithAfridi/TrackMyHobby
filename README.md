@@ -4,6 +4,18 @@ Track My Hobby is a privacy-focused, offline-first Flutter app for building cons
 
 Instead of trying to be a bloated productivity system, the app focuses on one thing: helping people return to meaningful activities every day, see their progress clearly, and stay gently supported with reminders, streaks, heatmaps, and simple daily check-ins.
 
+## App preview
+
+![Track My Hobby feature graphic with a monthly dot calendar](docs/play-store/feature-graphic-1024x500.png)
+
+<p>
+  <img src="docs/play-store/01-today.png" alt="Dashboard and daily hobby check-ins" width="180">
+  <img src="docs/play-store/02-month-calendar.png" alt="Monthly dot calendar for Reading" width="180">
+  <img src="docs/play-store/03-reflection.png" alt="A saved reflection in the daily log editor" width="180">
+  <img src="docs/play-store/04-reminders.png" alt="A hobby reminder set to 8:00 PM" width="180">
+  <img src="docs/play-store/05-home-screen-widgets.png" alt="Month calendar and All hobbies Android widgets" width="180">
+</p>
+
 ## Why This App Exists
 
 A lot of habit apps feel either too clinical or too demanding. Track My Hobby is meant to feel lighter and more personal:
@@ -28,7 +40,8 @@ A lot of habit apps feel either too clinical or too demanding. Track My Hobby is
 
 - Dashboard summary with completion rate, active streaks, best streak, and total logs.
 - Per-hobby cards with current streak, longest streak, total completions, and last 30 day progress.
-- Hobby detail view with yearly heatmap and richer progress context.
+- Hobby detail with a monthly dot calendar, full-year records, and reflections.
+- Android home screen widgets for one hobby’s month or recent activity across all hobbies.
 - Smart status messaging that changes based on how the day is going.
 
 ### Reminders
@@ -104,6 +117,24 @@ flutter pub get
 ```bash
 flutter run
 ```
+
+### Android Java setup
+
+Use JDK 21 for the current Gradle wrapper. If Flutter selects an incompatible
+Java runtime from Android Studio, point Flutter at an installed JDK 21:
+
+```bash
+flutter config --jdk-dir="<path-to-jdk-21>"
+flutter doctor -v
+flutter build apk --debug
+```
+
+This setting applies to the local Flutter installation. Restart an open IDE if
+it continues to use the previous Java runtime.
+
+The Android build uses Gradle 9.5.0, Android Gradle Plugin 9.3.1, and Kotlin
+2.4.20 to meet Flutter 3.50.1's build-tool requirements. Legacy Android/Kotlin
+compatibility flags remain enabled for the current Flutter plugin dependencies.
 
 ### Test
 

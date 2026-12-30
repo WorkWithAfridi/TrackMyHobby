@@ -56,13 +56,6 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
 
   bool get _isEditing => widget.initialName.trim().isNotEmpty;
 
-  String get _heroTitle =>
-      _isEditing ? 'Refine your focus.' : 'Design a hobby you will return to.';
-
-  String get _heroBody => _isEditing
-      ? 'Tighten the name, sharpen the cue, and shape a reminder that actually fits your rhythm.'
-      : 'A strong name and a clear cue make showing up feel easier. Build a space that feels worth opening again tomorrow.';
-
   @override
   void initState() {
     super.initState();
@@ -85,330 +78,58 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              theme.scaffoldBackgroundColor,
-              Color.lerp(
-                theme.scaffoldBackgroundColor,
-                theme.colorScheme.primary,
-                0.05,
-              )!,
-              theme.scaffoldBackgroundColor,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.title)),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        TextField(
+          controller: _nameController,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Hobby name'),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _descriptionController,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Description (optional)',
           ),
         ),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary,
-                      Color.lerp(
-                            theme.colorScheme.primary,
-                            theme.colorScheme.tertiary,
-                            0.45,
-                          ) ??
-                          theme.colorScheme.primary,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.18),
-                      blurRadius: 28,
-                      offset: const Offset(0, 18),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: Colors.white.withValues(alpha: 0.14),
-                      ),
-                      child: Text(
-                        _isEditing ? 'Edit Mode' : 'New Hobby',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _heroTitle,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _heroBody,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.88),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        _HeroPill(
-                          icon: Icons.auto_awesome_outlined,
-                          label: _isEditing
-                              ? 'Make it clearer'
-                              : 'Name it well',
-                        ),
-                        _HeroPill(
-                          icon: Icons.notifications_active_outlined,
-                          label: _reminderEnabled
-                              ? 'Reminder enabled'
-                              : 'Optional reminder',
-                        ),
-                        _HeroPill(
-                          icon: Icons.lock_outline_rounded,
-                          label: 'Private on device',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _SectionCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Identity',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Give this hobby a name that instantly tells future-you what showing up means.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _nameController,
-                      autofocus: true,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'What do you want to keep showing up for?',
-                        hintText: 'Reading, Sketching, Guitar, Evening Walk...',
-                        prefixIcon: Icon(Icons.edit_note_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _descriptionController,
-                      minLines: 3,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.newline,
-                      decoration: const InputDecoration(
-                        labelText: 'What does a good session look like?',
-                        hintText:
-                            'Read 10 pages, practice chords for 20 minutes, sketch one idea...',
-                        alignLabelWithHint: true,
-                        prefixIcon: Padding(
-                          padding: EdgeInsets.only(bottom: 50),
-                          child: Icon(Icons.notes_rounded),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _SectionCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Reminder rhythm',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Use reminders only when they help. The app will notify you at the chosen time, and only if this hobby is still undone today.',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch.adaptive(
-                          value: _reminderEnabled,
-                          onChanged: (value) {
-                            setState(() => _reminderEnabled = value);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _InlineChip(
-                          icon: _reminderEnabled
-                              ? Icons.notifications_active
-                              : Icons.notifications_off_outlined,
-                          label: _reminderEnabled
-                              ? 'Reminders on'
-                              : 'Reminders off',
-                        ),
-                        if (_reminderEnabled)
-                          _InlineChip(
-                            icon: Icons.schedule_rounded,
-                            label: _formatTimeOfDay(context, _reminderTime),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 180),
-                      opacity: _reminderEnabled ? 1 : 0.55,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        onTap: _reminderEnabled ? _pickTime : null,
-                        child: Ink(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            color: theme.colorScheme.surfaceContainerLow,
-                            border: Border.all(
-                              color: theme.colorScheme.outlineVariant,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  color: theme.colorScheme.primaryContainer,
-                                ),
-                                child: Icon(
-                                  Icons.notifications_active_outlined,
-                                  color: theme.colorScheme.onPrimaryContainer,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Nudge me at',
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _formatTimeOfDay(context, _reminderTime),
-                                      style: theme.textTheme.bodyLarge
-                                          ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _reminderEnabled
-                                          ? 'Only fires when today is still open.'
-                                          : 'Turn reminders on to activate this.',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right_rounded),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.2),
-                      )
-                    : Text(
-                        _isEditing ? 'Save the update' : 'Create this hobby',
-                      ),
-              ),
-              if (_isEditing) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _confirmDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete this hobby'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                    side: BorderSide(color: theme.colorScheme.error),
-                  ),
-                ),
-              ],
-            ],
-          ),
+        const Divider(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Gentle reminder'),
+          subtitle: const Text('Only when today is still incomplete.'),
+          value: _reminderEnabled,
+          onChanged: _saving
+              ? null
+              : (v) => setState(() => _reminderEnabled = v),
         ),
-      ),
-    );
-  }
+        if (_reminderEnabled)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Reminder time'),
+            trailing: Text(_reminderTime.format(context)),
+            onTap: _pickTime,
+          ),
+        const SizedBox(height: 32),
+        FilledButton(
+          onPressed: _saving ? null : _submit,
+          child: Text(_saving ? 'Savingâ€¦' : widget.submitLabel),
+        ),
+        if (_isEditing) ...[
+          const Divider(),
+          TextButton.icon(
+            onPressed: _saving ? null : _confirmDelete,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Delete this hobby'),
+          ),
+        ],
+      ],
+    ),
+  );
 
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
@@ -503,100 +224,6 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
         reminderHour: _reminderEnabled ? _reminderTime.hour : null,
         reminderMinute: _reminderEnabled ? _reminderTime.minute : null,
       ),
-    );
-  }
-
-  String _formatTimeOfDay(BuildContext context, TimeOfDay value) {
-    return MaterialLocalizations.of(context).formatTimeOfDay(value);
-  }
-}
-
-class _HeroPill extends StatelessWidget {
-  const _HeroPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withValues(alpha: 0.12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InlineChip extends StatelessWidget {
-  const _InlineChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: theme.colorScheme.surfaceContainerHighest,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: theme.colorScheme.surface.withValues(alpha: 0.86),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: child,
     );
   }
 }

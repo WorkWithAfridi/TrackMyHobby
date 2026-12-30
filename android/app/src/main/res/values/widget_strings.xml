@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="month_widget_label">Month calendar</string>
+    <string name="month_widget_description">One hobby as a month of dots. Completed days are filled; today has an orange ring.</string>
+    <string name="overview_widget_label">All hobbies</string>
+    <string name="overview_widget_description">Every hobby with its most recent days, so you can see today at a glance.</string>
+    <string name="month_widget_config_label">Choose a hobby</string>
+</resources>

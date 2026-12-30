@@ -64,229 +64,55 @@ class _LogEntryEditorPageState extends State<LogEntryEditorPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasExistingNote = widget.initialNote.trim().isNotEmpty;
-    final title = widget.currentlyCompleted
-        ? hasExistingNote
-              ? 'Edit reflection'
-              : 'Add reflection'
-        : 'Log today\'s entry';
-    final subtitle = widget.currentlyCompleted
-        ? 'Update what this ${widget.hobbyName.toLowerCase()} session felt like, or remove the completion for ${AppDate.prettyLabel(widget.date)}.'
-        : 'Mark ${AppDate.prettyLabel(widget.date)} as complete and optionally write a quick reflection.';
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daily Reflection')),
-      body: GestureDetector(
-        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                theme.scaffoldBackgroundColor,
-                Color.lerp(
-                  theme.scaffoldBackgroundColor,
-                  theme.colorScheme.primary,
-                  0.05,
-                )!,
-                theme.scaffoldBackgroundColor,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary,
-                      Color.lerp(
-                            theme.colorScheme.primary,
-                            theme.colorScheme.tertiary,
-                            0.4,
-                          ) ??
-                          theme.colorScheme.primary,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.2),
-                      blurRadius: 28,
-                      offset: const Offset(0, 18),
-                    ),
-                  ],
-                ),
-                child: _HeroCopy(
-                  title: title,
-                  subtitle: subtitle,
-                  hobbyName: widget.hobbyName,
-                  date: widget.date,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  color: theme.colorScheme.surface.withValues(alpha: 0.78),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.6,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Reflection',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Write a short note about what you did, how it felt, or why today mattered. Keep it brief and honest.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _noteController,
-                      minLines: 8,
-                      maxLines: 12,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText:
-                            'Examples:\n- Read 18 pages before bed\n- Quick run, low energy but still showed up\n- Skipped distractions and finished a sketch',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.currentlyCompleted)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop(
-                      const LogEntryEditorResult(
-                        action: LogEntryEditorAction.clearCompleted,
-                        note: '',
-                      ),
-                    );
-                  },
-                  child: const Text('Mark not done'),
-                ),
-              ),
-            if (widget.currentlyCompleted) const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
-                  Navigator.of(context).pop(
-                    LogEntryEditorResult(
-                      action: LogEntryEditorAction.saveCompleted,
-                      note: _noteController.text.trim(),
-                    ),
-                  );
-                },
-                child: Text(
-                  widget.currentlyCompleted ? 'Save changes' : 'Mark done',
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroCopy extends StatelessWidget {
-  const _HeroCopy({
-    required this.title,
-    required this.subtitle,
-    required this.hobbyName,
-    required this.date,
-  });
-
-  final String title;
-  final String subtitle;
-  final String hobbyName;
-  final DateTime date;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final foreground =
-        ThemeData.estimateBrightnessForColor(theme.colorScheme.primary) ==
-            Brightness.dark
-        ? Colors.white
-        : Colors.black;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Daily reflection')),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: foreground.withValues(alpha: 0.12),
-          ),
-          child: Text(
-            AppDate.prettyLabel(date),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        Text(
+          AppDate.prettyLabel(widget.date).toUpperCase(),
+          style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: 16),
         Text(
-          title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: foreground,
-            fontWeight: FontWeight.w800,
+          widget.hobbyName,
+          style: Theme.of(context).textTheme.headlineLarge,
+        ),
+        const SizedBox(height: 12),
+        const Text('What would you like to remember?'),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _noteController,
+          minLines: 8,
+          maxLines: null,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Reflection (optional)',
+            alignLabelWithHint: true,
+            hintText: 'A few words about your session…',
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          hobbyName,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: foreground.withValues(alpha: 0.96),
-            fontWeight: FontWeight.w700,
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(
+            LogEntryEditorResult(
+              action: LogEntryEditorAction.saveCompleted,
+              note: _noteController.text.trim(),
+            ),
           ),
+          child: Text(widget.currentlyCompleted ? 'Save changes' : 'Mark done'),
         ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: foreground.withValues(alpha: 0.88),
-            height: 1.4,
+        if (widget.currentlyCompleted)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(
+              const LogEntryEditorResult(
+                action: LogEntryEditorAction.clearCompleted,
+                note: '',
+              ),
+            ),
+            child: const Text('Mark not done'),
           ),
-        ),
       ],
-    );
-  }
+    ),
+  );
 }

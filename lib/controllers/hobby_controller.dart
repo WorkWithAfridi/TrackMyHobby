@@ -8,7 +8,9 @@ import '../models/hobby.dart';
 import '../models/hobby_insight.dart';
 import '../models/hobby_log_entry.dart';
 import '../services/notification_service.dart';
+import '../services/widget_service.dart';
 import '../utils/app_date.dart';
+import 'settings_controller.dart';
 
 class HobbySummary {
   const HobbySummary({
@@ -29,10 +31,15 @@ class HobbySummary {
 }
 
 class HobbyController extends GetxController with WidgetsBindingObserver {
-  HobbyController(this._databaseService, this._notificationService);
+  HobbyController(
+    this._databaseService,
+    this._notificationService, [
+    this._widgetService,
+  ]);
 
   final DatabaseService _databaseService;
   final NotificationService _notificationService;
+  final WidgetService? _widgetService;
 
   final summaries = <HobbySummary>[].obs;
   final loading = false.obs;
@@ -94,6 +101,11 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
+    if (Get.isRegistered<SettingsController>()) {
+      final settings = Get.find<SettingsController>();
+      ever(settings.selectedThemeId, (_) => syncWidgets());
+      ever(settings.themeMode, (_) => syncWidgets());
+    }
     loadHobbies();
   }
 
@@ -129,6 +141,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
       }
 
       summaries.assignAll(nextSummaries);
+      syncWidgets();
       await _syncReminderSchedules();
     } catch (error, stackTrace) {
       debugPrint('Failed to load hobbies: $error');
@@ -342,6 +355,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     }
 
     summaries.assignAll(normalized);
+    syncWidgets();
     await _databaseService.updateHobbyOrder(
       normalized.map((summary) => summary.hobby.id).toList(),
     );
@@ -475,7 +489,30 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
       insight: _buildInsight(nextEntries.keys.toSet()),
       logEntries: nextEntries,
     );
+    syncWidgets();
     _syncReminderForUpdatedEntries(hobby, nextEntries.keys.toSet());
+  }
+
+  /// Pushes hobbies, completions and theme colours to the home-screen widgets.
+  void syncWidgets() {
+    final service = _widgetService;
+    if (service == null || !service.isSupported) return;
+    if (!Get.isRegistered<SettingsController>()) return;
+    final settings = Get.find<SettingsController>();
+    service.scheduleSync(
+      WidgetService.buildPayload(
+        light: settings.buildTheme(Brightness.light).colorScheme,
+        dark: settings.buildTheme(Brightness.dark).colorScheme,
+        themeMode: settings.themeMode.value,
+        hobbies: summaries.map(
+          (s) => WidgetHobby(
+            id: s.hobby.id,
+            name: s.hobby.name,
+            doneKeys: s.completionKeys,
+          ),
+        ),
+      ),
+    );
   }
 
   void _syncReminderForUpdatedEntries(Hobby hobby, Set<String> completionKeys) {

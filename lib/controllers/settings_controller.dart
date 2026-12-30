@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemePalette {
@@ -18,10 +17,11 @@ class ThemePalette {
 class SettingsController extends GetxController {
   static const _themeIdKey = 'theme_id';
   static const _themeModeKey = 'theme_mode';
-  static const _defaultThemeId = 'slate';
+  static const _defaultThemeId = 'paper';
   static const _defaultThemeMode = ThemeMode.system;
 
   static const palettes = <ThemePalette>[
+    ThemePalette(id: 'paper', label: 'Paper Orange', seed: Color(0xFFF45B20)),
     ThemePalette(id: 'emerald', label: 'Emerald', seed: Color(0xFF0B6E4F)),
     ThemePalette(id: 'ocean', label: 'Ocean', seed: Color(0xFF006D77)),
     ThemePalette(id: 'royal', label: 'Royal Blue', seed: Color(0xFF1D4ED8)),
@@ -71,165 +71,131 @@ class SettingsController extends GetxController {
   }
 
   ThemeData buildTheme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: selectedPalette.seed,
-      brightness: brightness,
-    );
-    final isDark = brightness == Brightness.dark;
-    final baseTextTheme = ThemeData(
-      useMaterial3: true,
-      brightness: brightness,
-    ).textTheme;
-    final bodyTextTheme = GoogleFonts.manropeTextTheme(
-      baseTextTheme,
-    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
-    final headingTextTheme = GoogleFonts.outfitTextTheme(
-      baseTextTheme,
-    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
-    final textTheme = bodyTextTheme.copyWith(
-      displayLarge: headingTextTheme.displayLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
-      ),
-      displayMedium: headingTextTheme.displayMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.7,
-      ),
-      displaySmall: headingTextTheme.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.55,
-      ),
-      headlineLarge: headingTextTheme.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.55,
-      ),
-      headlineMedium: headingTextTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
-      ),
-      headlineSmall: headingTextTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.25,
-      ),
-      titleLarge: headingTextTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.1,
-      ),
-      titleMedium: headingTextTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0,
-      ),
-      titleSmall: headingTextTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      bodyLarge: bodyTextTheme.bodyLarge?.copyWith(
-        height: 1.45,
-        letterSpacing: 0,
-      ),
-      bodyMedium: bodyTextTheme.bodyMedium?.copyWith(height: 1.45),
-      bodySmall: bodyTextTheme.bodySmall?.copyWith(height: 1.4),
-      labelLarge: bodyTextTheme.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0,
-      ),
-      labelMedium: bodyTextTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-    );
-
+    final dark = brightness == Brightness.dark;
+    final ink = Color(dark ? 0xFFF0EDE5 : 0xFF171715);
+    final paper = Color(dark ? 0xFF191916 : 0xFFE9E6DD);
+    final surface = Color(dark ? 0xFF242420 : 0xFFF3F0E8);
+    final muted = Color(dark ? 0xFFB8B5AB : 0xFF66645D);
+    final rule = Color(dark ? 0xFF41413A : 0xFFCCC9C0);
+    final accent = selectedPalette.id == 'paper'
+        ? Color(dark ? 0xFFFF7A47 : 0xFFF45B20)
+        : dark
+        ? ColorScheme.fromSeed(
+            seedColor: selectedPalette.seed,
+            brightness: brightness,
+          ).secondary
+        : selectedPalette.seed;
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: ink,
+          onPrimary: paper,
+          secondary: accent,
+          onSecondary: Colors.black,
+          surface: paper,
+          onSurface: ink,
+          onSurfaceVariant: muted,
+          surfaceContainerLow: surface,
+          surfaceContainer: surface,
+          surfaceContainerHigh: surface,
+          surfaceContainerHighest: rule,
+          outline: muted,
+          outlineVariant: rule,
+        );
+    final base = ThemeData(brightness: brightness).textTheme;
+    final text = base
+        .apply(fontFamily: 'Journal', bodyColor: ink, displayColor: ink)
+        .copyWith(
+          headlineLarge: TextStyle(
+            fontFamily: 'Journal',
+            fontSize: 40,
+            height: 1.05,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1.5,
+            color: ink,
+          ),
+          headlineMedium: TextStyle(
+            fontFamily: 'Journal',
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+            color: ink,
+          ),
+          titleLarge: TextStyle(
+            fontFamily: 'Journal',
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+          bodyLarge: TextStyle(
+            fontFamily: 'Journal',
+            fontSize: 16,
+            height: 1.5,
+            color: ink,
+          ),
+        );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      textTheme: textTheme,
-      primaryTextTheme: textTheme,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      scaffoldBackgroundColor: isDark
-          ? const Color(0xFF081318)
-          : const Color(0xFFF6F7F3),
+      textTheme: text,
+      scaffoldBackgroundColor: paper,
       appBarTheme: AppBarTheme(
+        backgroundColor: paper,
+        foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
-        backgroundColor: Colors.transparent,
-        foregroundColor: scheme.onSurface,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
-          color: scheme.onSurface,
-          fontWeight: FontWeight.w600,
+        toolbarHeight: 72,
+        titleTextStyle: text.headlineMedium?.copyWith(
+          fontSize: 27,
+          height: 1.1,
+          letterSpacing: -0.8,
         ),
       ),
+      dividerTheme: DividerThemeData(color: rule, space: 32),
       cardTheme: CardThemeData(
+        color: paper,
         elevation: 0,
-        color: isDark
-            ? scheme.surfaceContainerLow
-            : Colors.white.withValues(alpha: 0.92),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         margin: EdgeInsets.zero,
+        shape: const RoundedRectangleBorder(),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark
-            ? scheme.surfaceContainer
-            : Colors.white.withValues(alpha: 0.98),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          textStyle: textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          backgroundColor: ink,
+          foregroundColor: paper,
+          minimumSize: const Size(48, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          textStyle: textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          foregroundColor: ink,
+          minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        elevation: 0,
-        foregroundColor: scheme.onPrimary,
-        backgroundColor: scheme.primary,
-        extendedTextStyle: textTheme.titleSmall?.copyWith(
-          color: scheme.onPrimary,
-          fontWeight: FontWeight.w600,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark
-            ? scheme.surfaceContainerHighest.withValues(alpha: 0.6)
-            : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
-        ),
+        fillColor: surface,
+        contentPadding: const EdgeInsets.all(16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: scheme.primary, width: 1.4),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: rule),
         ),
       ),
       listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 14),
+        contentPadding: EdgeInsets.symmetric(vertical: 8),
       ),
     );
   }

@@ -1,7 +1,4 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-
 import '../utils/app_date.dart';
 
 class YearMonthHeatmap extends StatelessWidget {
@@ -13,64 +10,26 @@ class YearMonthHeatmap extends StatelessWidget {
     required this.onDateTap,
     this.showMonthlyReflections = false,
   });
-
   final Set<String> completionKeys;
   final Map<String, String> notesByDateKey;
   final int year;
   final ValueChanged<DateTime> onDateTap;
   final bool showMonthlyReflections;
-
-  static const _monthLabels = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 920
-            ? 4
-            : width >= 700
-            ? 3
-            : width >= 460
-            ? 2
-            : 1;
-        final cardWidth = (width - ((columns - 1) * 12)) / columns;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: List.generate(12, (i) {
-            final month = i + 1;
-            return SizedBox(
-              width: cardWidth,
-              child: MonthHeatmapCard(
-                title: _monthLabels[i],
-                year: year,
-                month: month,
-                completionKeys: completionKeys,
-                notesByDateKey: notesByDateKey,
-                onDateTap: onDateTap,
-                showMonthlyReflections: showMonthlyReflections,
-              ),
-            );
-          }),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: List.generate(
+      12,
+      (i) => MonthHeatmapCard(
+        title: AppDate.monthYearLabel(year, i + 1),
+        year: year,
+        month: i + 1,
+        completionKeys: completionKeys,
+        notesByDateKey: notesByDateKey,
+        onDateTap: onDateTap,
+        showMonthlyReflections: showMonthlyReflections,
+      ),
+    ),
+  );
 }
 
 class MonthHeatmapCard extends StatelessWidget {
@@ -84,219 +43,194 @@ class MonthHeatmapCard extends StatelessWidget {
     required this.onDateTap,
     this.showMonthlyReflections = false,
   });
-
   final String title;
-  final int year;
-  final int month;
+  final int year, month;
   final Set<String> completionKeys;
   final Map<String, String> notesByDateKey;
   final ValueChanged<DateTime> onDateTap;
   final bool showMonthlyReflections;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final now = AppDate.dateOnly(DateTime.now());
-    final first = DateTime(year, month, 1);
-    final daysInMonth = DateTime(year, month + 1, 0).day;
-    final offset = (first.weekday + 6) % 7;
-    final cells = math.max(42, offset + daysInMonth);
-    final monthlyReflections = notesByDateKey.entries.where((entry) {
-      final date = AppDate.parseStorageKey(entry.key);
-      return date.year == year &&
-          date.month == month &&
-          entry.value.trim().isNotEmpty;
-    }).toList()..sort((a, b) => b.key.compareTo(a.key));
-    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: theme.colorScheme.surfaceContainerLow,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
+    final offset = DateTime(year, month).weekday - 1;
+    final days = DateTime(year, month + 1, 0).day;
+    final slots = ((offset + days) / 7).ceil() * 7;
+    final notes =
+        notesByDateKey.entries
+            .where(
+              (e) =>
+                  e.key.startsWith(
+                    '${year.toString()}-${month.toString().padLeft(2, '0')}-',
+                  ) &&
+                  e.value.trim().isNotEmpty,
+            )
+            .toList()
+          ..sort((a, b) => b.key.compareTo(a.key));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 32),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          GridView.builder(
-            primary: false,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              crossAxisSpacing: 4,
-              mainAxisSpacing: 4,
-              childAspectRatio: 1,
-            ),
-            itemCount: 49,
-            itemBuilder: (context, index) {
-              if (index < 7) {
-                return Center(
-                  child: Text(
-                    weekdays[index],
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                );
-              }
-
-              final daySlot = index - 7;
-              if (daySlot >= cells ||
-                  daySlot < offset ||
-                  daySlot >= offset + daysInMonth) {
-                return const SizedBox.shrink();
-              }
-
-              final day = daySlot - offset + 1;
-              final date = DateTime(year, month, day);
-              final key = AppDate.storageKey(date);
-              final completed = completionKeys.contains(key);
-              final note = notesByDateKey[key]?.trim() ?? '';
-              final disabled = date.isAfter(now);
-
-              return Tooltip(
-                message: note.isEmpty
-                    ? '${AppDate.prettyLabel(date)} ${completed ? 'completed' : 'not completed'}'
-                    : '${AppDate.prettyLabel(date)} ${completed ? 'completed' : 'not completed'}\n$note',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: disabled ? null : () => onDateTap(date),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(6),
-                      color: disabled
-                          ? theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.35)
-                          : completed
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.surfaceContainerHighest,
-                      border: Border.all(
-                        color: date == now
-                            ? theme.colorScheme.tertiary
-                            : Colors.transparent,
-                        width: 1.3,
+          const Divider(),
+          Text(title.toUpperCase(), style: theme.textTheme.titleLarge),
+          const SizedBox(height: 16),
+          Row(
+            children: AppDate.weekdays
+                .map(
+                  (d) => Expanded(
+                    child: Center(
+                      child: Text(
+                        d.substring(0, 1),
+                        style: theme.textTheme.labelMedium,
                       ),
                     ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Text(
-                            '$day',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: disabled
-                                  ? theme.colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.55)
-                                  : completed
-                                  ? theme.colorScheme.onPrimary
-                                  : theme.colorScheme.onSurface,
-                            ),
-                          ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = (constraints.maxWidth - 24) / 7 < 48;
+              return Column(
+                children: [
+                  GridView.builder(
+                    shrinkWrap: true,
+                    primary: false,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          crossAxisSpacing: 4,
+                          mainAxisSpacing: 6,
                         ),
-                        if (note.isNotEmpty)
-                          Positioned(
-                            right: 3,
-                            top: 3,
+                    itemCount: slots,
+                    itemBuilder: (context, index) {
+                      final day = index - offset + 1;
+                      if (day < 1 || day > days) return const SizedBox.shrink();
+                      final date = DateTime(year, month, day);
+                      final key = AppDate.storageKey(date);
+                      final done = completionKeys.contains(key);
+                      final today = date == now;
+                      final future = date.isAfter(now);
+                      final note =
+                          notesByDateKey[key]?.trim().isNotEmpty ?? false;
+                      final label =
+                          '${AppDate.prettyLabel(date)}, ${done ? 'completed' : 'not completed'}${today ? ', today' : ''}${note ? ', has reflection' : ''}${future ? ', future' : ''}';
+                      final foreground = done
+                          ? scheme.onPrimary
+                          : scheme.onSurface;
+                      return Semantics(
+                        label: label,
+                        button: !future && !compact,
+                        enabled: !future,
+                        excludeSemantics: true,
+                        child: Tooltip(
+                          message: label,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: future || compact
+                                ? null
+                                : () => onDateTap(date),
                             child: Container(
-                              width: 5,
-                              height: 5,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: completed
-                                    ? theme.colorScheme.onPrimary
-                                    : theme.colorScheme.tertiary,
+                                color: done
+                                    ? scheme.primary
+                                    : future
+                                    ? Colors.transparent
+                                    : scheme.surfaceContainerHighest,
+                                border: Border.all(
+                                  color: today
+                                      ? scheme.secondary
+                                      : future
+                                      ? scheme.outlineVariant
+                                      : Colors.transparent,
+                                  width: today ? 2.5 : 1,
+                                ),
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Text(
+                                    '$day',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: future
+                                              ? scheme.onSurfaceVariant
+                                              : foreground,
+                                        ),
+                                  ),
+                                  if (note)
+                                    Positioned(
+                                      bottom: 5,
+                                      child: Container(
+                                        width: 4,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: foreground,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                ),
+                  if (compact)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.edit_calendar_outlined),
+                        label: const Text('Choose a date to edit'),
+                        onPressed: () async {
+                          final date = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime(year, month).isAfter(now)
+                                ? now
+                                : DateTime(year, month),
+                            firstDate: DateTime(
+                              year < now.year ? year : now.year,
+                            ),
+                            lastDate: now,
+                          );
+                          if (date != null) onDateTap(date);
+                        },
+                      ),
+                    ),
+                ],
               );
             },
           ),
-          if (showMonthlyReflections && monthlyReflections.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Reflections',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Tap any note to open the full reflection.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 6),
-            ...monthlyReflections.map((reflection) {
-              final date = AppDate.parseStorageKey(reflection.key);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => onDateTap(date),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.5),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: '${AppDate.prettyLabel(date)}: ',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    height: 1.4,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: reflection.value.trim(),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 18,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  ),
+          const SizedBox(height: 16),
+          Text(
+            '${List.generate(days, (i) => AppDate.storageKey(DateTime(year, month, i + 1))).where(completionKeys.contains).length} sessions · ${notes.length} reflections',
+            style: theme.textTheme.bodySmall,
+          ),
+          if (showMonthlyReflections && notes.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text('Reflections', style: theme.textTheme.titleMedium),
+            ...notes.map(
+              (e) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  AppDate.prettyLabel(AppDate.parseStorageKey(e.key)),
                 ),
-              );
-            }),
+                subtitle: Text(
+                  e.value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => onDateTap(AppDate.parseStorageKey(e.key)),
+              ),
+            ),
           ],
         ],
       ),

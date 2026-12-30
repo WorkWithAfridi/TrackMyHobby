@@ -2,78 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/app_flow_controller.dart';
+import '../widgets/journal.dart';
 import 'home_page.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
-
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  final _pageController = PageController();
+  final _pages = PageController();
   int _page = 0;
-
-  static const _items = [
-    _OnboardingItem(
-      icon: Icons.self_improvement_outlined,
-      title: 'Make room for what keeps you feeling alive.',
-      subtitle:
-          'Turn hobbies into a steady ritual with a tracker that feels calm, fast, and easy to return to every day.',
-      eyebrow: 'Intentional Routine',
-      highlights: [
-        ('Low effort', 'Log progress in seconds, not minutes.'),
-        (
-          'Built for repeat use',
-          'A simple flow that makes daily return feel natural.',
-        ),
-      ],
-    ),
-    _OnboardingItem(
-      icon: Icons.grid_view_rounded,
-      title: 'See your momentum take shape.',
-      subtitle:
-          'Heatmaps, streaks, and rhythm snapshots turn invisible effort into something you can actually feel.',
-      eyebrow: 'Visible Progress',
-      highlights: [
-        ('Daily pattern', 'Spot what is working at a glance.'),
-        ('Small wins count', 'Momentum builds even from short sessions.'),
-      ],
-    ),
-    _OnboardingItem(
-      icon: Icons.notifications_active_outlined,
-      title: 'Use reminders that respect your attention.',
-      subtitle:
-          'Enable reminders only for the hobbies you want, choose the time, and get nudged only when that hobby is still undone today.',
-      eyebrow: 'Smart Reminders',
-      highlights: [
-        ('Per hobby control', 'Each hobby can have its own reminder time.'),
-        (
-          'No unnecessary pings',
-          'Finished hobbies stay quiet for the rest of the day.',
-        ),
-      ],
-    ),
-    _OnboardingItem(
-      icon: Icons.verified_user_outlined,
-      title: 'Private, focused, and fully yours.',
-      subtitle:
-          'No account, no noise, and no tracking. Just a personal system that stays on your device.',
-      eyebrow: 'Private By Default',
-      highlights: [
-        ('Offline-first', 'Your data stays local on your device.'),
-        ('No signup wall', 'Open the app and start immediately.'),
-      ],
-    ),
+  static const _titles = [
+    'Make room for what you love.',
+    'See your rhythm take shape.',
+    'A gentle nudge, on your terms.',
+    'Your hobbies. Your data.',
   ];
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
+  static const _copy = [
+    'A few moments each day. Log a session and leave a thought to remember.',
+    'Every dot is a day. Small sessions become a story of showing up.',
+    'Choose a reminder for each hobby. Completed hobbies stay quiet for the day.',
+    'No account needed. Your history stays on your device, with backups you control.',
+  ];
   Future<void> _finish() async {
     await Get.find<AppFlowController>().markOnboardingDone();
     if (!mounted) return;
@@ -81,358 +33,92 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = theme.colorScheme.primary;
-    final accentSecondary = Color.lerp(
-      theme.colorScheme.primary,
-      theme.colorScheme.tertiary,
-      0.5,
-    )!;
-    final accentGlow = isDark
-        ? theme.colorScheme.primary.withValues(alpha: 0.22)
-        : Color.lerp(theme.colorScheme.primary, Colors.white, 0.55)!;
-    final brandPillColor = isDark
-        ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.88)
-        : Colors.white.withValues(alpha: 0.7);
-    final heroStart = isDark
-        ? Color.lerp(theme.colorScheme.surfaceContainerHigh, accent, 0.18)!
-        : Colors.white.withValues(alpha: 0.96);
-    final heroEnd = isDark
-        ? Color.lerp(theme.colorScheme.surfaceContainer, accent, 0.08)!
-        : Color.lerp(Colors.white, accent, 0.1)!;
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              theme.scaffoldBackgroundColor,
-              Color.lerp(theme.scaffoldBackgroundColor, accent, 0.1)!,
-              Color.lerp(
-                theme.scaffoldBackgroundColor,
-                theme.colorScheme.surface,
-                0.55,
-              )!,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -90,
-              right: -40,
-              child: _GlowOrb(color: accentGlow, size: 240),
-            ),
-            Positioned(
-              bottom: 200,
-              left: -70,
-              child: _GlowOrb(
-                color: theme.colorScheme.tertiary.withValues(alpha: 0.2),
-                size: 180,
-              ),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: brandPillColor,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: theme.colorScheme.outlineVariant,
-                            ),
-                          ),
-                          child: Text(
-                            'Track My Hobby',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: _finish,
-                          child: const Text('Skip'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: _items.length,
-                      onPageChanged: (index) => setState(() => _page = index),
-                      itemBuilder: (context, index) {
-                        final item = _items[index];
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                          child: Column(
-                            children: [
-                              const Spacer(),
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 260),
-                                curve: Curves.easeOut,
-                                padding: const EdgeInsets.all(28),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(36),
-                                  gradient: LinearGradient(
-                                    colors: [heroStart, heroEnd],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: accent.withValues(alpha: 0.16),
-                                      blurRadius: 32,
-                                      offset: const Offset(0, 18),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
-                                        color: accent.withValues(alpha: 0.12),
-                                      ),
-                                      child: Text(
-                                        item.eyebrow,
-                                        style: theme.textTheme.labelLarge
-                                            ?.copyWith(
-                                              color: accent,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Container(
-                                      width: 96,
-                                      height: 96,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(28),
-                                        gradient: LinearGradient(
-                                          colors: [accent, accentSecondary],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        item.icon,
-                                        size: 46,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 24),
-                                    Text(
-                                      item.title,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.headlineMedium
-                                          ?.copyWith(
-                                            color: theme.colorScheme.onSurface,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.8,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    Text(
-                                      item.subtitle,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodyLarge
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                            height: 1.45,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _ValueCard(
-                                      title: item.highlights[0].$1,
-                                      subtitle: item.highlights[0].$2,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _ValueCard(
-                                      title: item.highlights[1].$1,
-                                      subtitle: item.highlights[1].$2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const Spacer(),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_items.length, (index) {
-                        final selected = index == _page;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: selected ? 30 : 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            gradient: selected
-                                ? LinearGradient(
-                                    colors: [accent, accentSecondary],
-                                  )
-                                : null,
-                            color: selected
-                                ? null
-                                : theme.colorScheme.outlineVariant.withValues(
-                                    alpha: 0.55,
-                                  ),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () {
-                          if (_page == _items.length - 1) {
-                            _finish();
-                          } else {
-                            _pageController.nextPage(
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOut,
-                            );
-                          }
-                        },
-                        child: Text(
-                          _page == _items.length - 1
-                              ? 'Start Building Momentum'
-                              : 'Continue',
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const JournalWordmark(),
+      titleSpacing: 24,
+      actions: [TextButton(onPressed: _finish, child: const Text('Skip'))],
+    ),
+    body: Column(
+      children: [
+        Expanded(
+          child: PageView.builder(
+            controller: _pages,
+            itemCount: 4,
+            onPageChanged: (p) => setState(() => _page = p),
+            itemBuilder: (context, page) => ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                JournalNumeral('0${page + 1}', size: 112),
+                const SizedBox(height: 32),
+                Text(
+                  _titles[page],
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 24),
+                Text(_copy[page], style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 40),
+                ExcludeSemantics(
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: List.generate(
+                      21,
+                      (i) => Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i == page + 10
+                              ? Theme.of(context).colorScheme.secondary
+                              : i < page * 4 + 6
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest,
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        SafeArea(
+          minimum: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Text('${_page + 1} / 4'),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    if (_page == 3) {
+                      _finish();
+                    } else {
+                      _pages.nextPage(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                      );
+                    }
+                  },
+                  child: Text(_page == 3 ? 'Start your journal' : 'Continue'),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0.0)],
+            ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ValueCard extends StatelessWidget {
-  const _ValueCard({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final valueCardColor = isDark
-        ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.9)
-        : Colors.white.withValues(alpha: 0.7);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: valueCardColor,
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.8),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _OnboardingItem {
-  const _OnboardingItem({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.eyebrow,
-    required this.highlights,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String eyebrow;
-  final List<(String, String)> highlights;
+      ],
+    ),
+  );
 }

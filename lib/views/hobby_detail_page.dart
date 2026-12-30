@@ -8,6 +8,7 @@ import '../controllers/hobby_controller.dart';
 import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
 import '../widgets/year_month_heatmap.dart';
+import '../widgets/journal.dart';
 import 'hobby_editor_page.dart';
 import 'log_entry_editor_page.dart';
 
@@ -53,129 +54,93 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final today = AppDate.dateOnly(DateTime.now());
-    final currentYear = today.year;
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_hobbyName),
-        actions: [
-          IconButton(
-            tooltip: 'Edit hobby',
-            onPressed: _showEditDialog,
-            icon: const Icon(Icons.edit_outlined),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(_hobbyName, maxLines: 1, overflow: TextOverflow.ellipsis),
+      actions: [
+        IconButton(
+          tooltip: 'Edit hobby',
+          onPressed: _showEditDialog,
+          icon: const Icon(Icons.edit_outlined),
+        ),
+      ],
+    ),
+    body: Obx(() {
+      final today = AppDate.dateOnly(DateTime.now());
+      final entries = Map<String, HobbyLogEntry>.from(
+        _controller.selectedLogEntries,
+      );
+      final done = _controller.isCompleted(today);
+      final insight = _controller.selectedInsight.value;
+      final reminder = AppDate.nextReminderDate(
+        reminderEnabled: _reminderEnabled,
+        reminderHour: _reminderHour,
+        reminderMinute: _reminderMinute,
+        completionKeys: entries.keys.toSet(),
+      );
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          DateMasthead(date: today, large: true),
+          const SizedBox(height: 24),
+          if (_hobbyDescription.isNotEmpty) ...[
+            Text(_hobbyDescription),
+            const SizedBox(height: 16),
+          ],
+          FilledButton.icon(
+            onPressed: () => _quickToggleToday(today),
+            icon: Icon(done ? Icons.check : Icons.add),
+            label: Text(done ? 'Completed' : 'Mark done'),
           ),
-        ],
-      ),
-      body: Obx(() {
-        final insight = _controller.selectedInsight.value;
-        final selectedEntries = Map<String, HobbyLogEntry>.from(
-          _controller.selectedLogEntries,
-        );
-        final selectedKeys = selectedEntries.keys.toSet();
-        final currentMonthCount = selectedEntries.values
-            .where(
-              (entry) =>
-                  entry.date.year == today.year &&
-                  entry.date.month == today.month,
-            )
-            .length;
-        final reflectionCount = selectedEntries.values
-            .where((entry) => entry.hasNote)
-            .length;
-        final currentMonthEntries = selectedEntries.values
-            .where(
-              (entry) =>
-                  entry.date.year == today.year &&
-                  entry.date.month == today.month,
-            )
-            .toList();
-        final todayCompleted = _controller.isCompleted(today);
-        final todayNote = _controller.noteForSelectedDate(today);
-        final thisYear = _completionsForYear(selectedKeys, currentYear);
-        final last30 = _controller.completionsInLastDays(selectedKeys, 30);
-        final nextReminder = AppDate.nextReminderDate(
-          reminderEnabled: _reminderEnabled,
-          reminderHour: _reminderHour,
-          reminderMinute: _reminderMinute,
-          completionKeys: selectedKeys,
-        );
-        final nextReminderCountdown = nextReminder == null
-            ? null
-            : AppDate.countdownLabel(nextReminder);
-
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                theme.scaffoldBackgroundColor,
-                Color.lerp(
-                  theme.scaffoldBackgroundColor,
-                  theme.colorScheme.primary,
-                  0.05,
-                )!,
-                theme.scaffoldBackgroundColor,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+          if (done)
+            TextButton(
+              onPressed: () => _openLogEntryEditor(
+                date: today,
+                currentlyCompleted: true,
+                initialNote: _controller.noteForSelectedDate(today),
+              ),
+              child: Text(
+                _controller.noteForSelectedDate(today).isEmpty
+                    ? 'Add a reflection'
+                    : 'Edit todayâ€™s reflection',
+              ),
             ),
+          MonthHeatmapCard(
+            title: AppDate.monthYearLabel(today.year, today.month),
+            year: today.year,
+            month: today.month,
+            completionKeys: entries.keys.toSet(),
+            notesByDateKey: {
+              for (final e in entries.values)
+                if (e.hasNote) e.dateKey: e.note,
+            },
+            onDateTap: _handleCalendarDateTap,
+            showMonthlyReflections: true,
           ),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              _TopPanel(
-                hobbyName: _hobbyName,
-                hobbyDescription: _hobbyDescription,
-                todayCompleted: todayCompleted,
-                todayNote: todayNote,
-                onToggleToday: () => unawaited(_quickToggleToday(today)),
-                onAddReflectionToday: () => _openLogEntryEditor(
-                  date: today,
-                  currentlyCompleted: todayCompleted,
-                  initialNote: todayNote,
-                ),
-                todayLabel: AppDate.prettyLabel(today),
-                currentStreak: insight.currentStreak,
-                longestStreak: insight.longestStreak,
-                totalCompletions: insight.totalCompletions,
-                thisYearCount: thisYear,
-                last30DaysCount: last30,
-                reminderEnabled: _reminderEnabled,
-                reminderHour: _reminderHour,
-                reminderMinute: _reminderMinute,
-                nextReminder: nextReminder,
-                nextReminderCountdown: nextReminderCountdown,
-              ),
-              const SizedBox(height: 18),
-              _MonthDetailPanel(
-                year: today.year,
-                month: today.month,
-                entries: currentMonthEntries,
-                completionKeys: selectedKeys,
-                notesByDateKey: {
-                  for (final entry in selectedEntries.values)
-                    if (entry.hasNote) entry.dateKey: entry.note,
-                },
-                onDateTap: _handleCalendarDateTap,
-              ),
-              const SizedBox(height: 18),
-              _ViewAllRecordsPanel(
-                currentMonthLabel: AppDate.monthYearLabel(
-                  today.year,
-                  today.month,
-                ),
-                currentMonthCount: currentMonthCount,
-                reflectionCount: reflectionCount,
-                onOpenAllRecords: () => _openAllRecordsScreen(),
-              ),
-            ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('View all records'),
+            trailing: const Icon(Icons.arrow_forward),
+            onTap: _openAllRecordsScreen,
           ),
-        );
-      }),
-    );
-  }
+          const Divider(),
+          Text(
+            '${insight.currentStreak} current streak Â· ${insight.longestStreak} best streak',
+          ),
+          const SizedBox(height: 8),
+          Text('${insight.totalCompletions} total sessions'),
+          if (reminder != null) ...[
+            const Divider(),
+            const Text('NEXT REMINDER'),
+            const SizedBox(height: 8),
+            Text(
+              '${AppDate.prettyLabel(reminder)} Â· ${TimeOfDay.fromDateTime(reminder).format(context)} Â· in ${AppDate.countdownLabel(reminder)}',
+            ),
+          ],
+        ],
+      );
+    }),
+  );
 
   Future<void> _showEditDialog() async {
     final result = await Navigator.of(context).push<HobbyEditorResult>(
@@ -215,17 +180,6 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       _reminderHour = result.reminderHour;
       _reminderMinute = result.reminderMinute;
     });
-  }
-
-  int _completionsForYear(Set<String> keys, int year) {
-    var count = 0;
-    for (final key in keys) {
-      final date = AppDate.parseStorageKey(key);
-      if (date.year == year) {
-        count++;
-      }
-    }
-    return count;
   }
 
   Future<void> _quickToggleToday(DateTime date) async {
@@ -289,772 +243,64 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
   }
 }
 
-class _ViewAllRecordsPanel extends StatelessWidget {
-  const _ViewAllRecordsPanel({
-    required this.currentMonthLabel,
-    required this.currentMonthCount,
-    required this.reflectionCount,
-    required this.onOpenAllRecords,
-  });
-
-  final String currentMonthLabel;
-  final int currentMonthCount;
-  final int reflectionCount;
-  final VoidCallback onOpenAllRecords;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 720;
-        return Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            color: theme.colorScheme.surface.withValues(alpha: 0.72),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'All records',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Open the full records view to browse the complete year calendar and all saved reflections in one place.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _DestinationCard(
-                width: compact ? constraints.maxWidth : constraints.maxWidth,
-                title: 'View all records',
-                subtitle:
-                    '$currentMonthLabel - $currentMonthCount entries this month - $reflectionCount notes',
-                icon: Icons.calendar_view_month_outlined,
-                onTap: onOpenAllRecords,
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _DestinationCard extends StatelessWidget {
-  const _DestinationCard({
-    required this.width,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final double width;
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(24),
-      onTap: onTap,
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          color: theme.colorScheme.surfaceContainerLow,
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
-              ),
-              child: Icon(icon, color: theme.colorScheme.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthDetailPanel extends StatelessWidget {
-  const _MonthDetailPanel({
-    required this.year,
-    required this.month,
-    required this.entries,
-    required this.completionKeys,
-    required this.notesByDateKey,
-    required this.onDateTap,
-  });
-
-  final int year;
-  final int month;
-  final List<HobbyLogEntry> entries;
-  final Set<String> completionKeys;
-  final Map<String, String> notesByDateKey;
-  final ValueChanged<DateTime> onDateTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final completions = entries.where((entry) => entry.completed).length;
-    final reflections = entries.where((entry) => entry.hasNote).length;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: theme.colorScheme.surface.withValues(alpha: 0.72),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${AppDate.monthYearLabel(year, month)} details',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tap a past day to view that date\'s note when one exists, or jump straight into editing the entry.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _SurfaceMetricChip(label: 'Completions', value: '$completions'),
-              _SurfaceMetricChip(label: 'Reflections', value: '$reflections'),
-            ],
-          ),
-          const SizedBox(height: 14),
-          MonthHeatmapCard(
-            title: AppDate.monthYearLabel(year, month),
-            year: year,
-            month: month,
-            completionKeys: completionKeys,
-            notesByDateKey: notesByDateKey,
-            onDateTap: onDateTap,
-            showMonthlyReflections: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CalendarPage extends StatefulWidget {
   const _CalendarPage({
     required this.controller,
     required this.hobbyName,
     required this.onDateTap,
   });
-
   final HobbyController controller;
   final String hobbyName;
   final ValueChanged<DateTime> onDateTap;
-
   @override
   State<_CalendarPage> createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends State<_CalendarPage> {
-  late int _selectedYear;
-
+  int _year = DateTime.now().year;
   @override
-  void initState() {
-    super.initState();
-    final today = AppDate.dateOnly(DateTime.now());
-    _selectedYear = today.year;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = AppDate.dateOnly(DateTime.now());
-
-    return Scaffold(
-      appBar: AppBar(title: Text('${widget.hobbyName} Records')),
-      body: Obx(() {
-        final selectedEntries = Map<String, HobbyLogEntry>.from(
-          widget.controller.selectedLogEntries,
-        );
-        final sortedEntries = selectedEntries.values.toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-        final availableYears = _availableYears(sortedEntries, today.year);
-        if (!availableYears.contains(_selectedYear)) {
-          _selectedYear = today.year;
-        }
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                color: Theme.of(
-                  context,
-                ).colorScheme.surface.withValues(alpha: 0.72),
-                border: Border.all(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.outlineVariant.withValues(alpha: 0.6),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Records')),
+    body: Obx(() {
+      final entries = widget.controller.selectedLogEntries;
+      final years = {
+        DateTime.now().year,
+        ...entries.values.map((e) => e.date.year),
+      }.toList()..sort((a, b) => b.compareTo(a));
+      return ListView.builder(
+        padding: const EdgeInsets.all(24),
+        itemCount: 13,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Row(
+              children: [
+                Expanded(child: JournalHeading(widget.hobbyName)),
+                DropdownButton<int>(
+                  value: _year,
+                  items: years
+                      .map((y) => DropdownMenuItem(value: y, child: Text('$y')))
+                      .toList(),
+                  onChanged: (y) {
+                    if (y != null) setState(() => _year = y);
+                  },
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$_selectedYear calendar heatmap',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'This is the full-year view. Tap any day to view its note or edit the record.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _FilterDropdown<int>(
-                      label: 'Year',
-                      value: _selectedYear,
-                      items: availableYears
-                          .map(
-                            (year) => DropdownMenuItem<int>(
-                              value: year,
-                              child: Text('$year'),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            _selectedYear = value;
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  YearMonthHeatmap(
-                    year: _selectedYear,
-                    completionKeys: selectedEntries.keys.toSet(),
-                    notesByDateKey: {
-                      for (final entry in selectedEntries.values)
-                        if (entry.hasNote) entry.dateKey: entry.note,
-                    },
-                    onDateTap: widget.onDateTap,
-                    showMonthlyReflections: true,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      }),
-    );
-  }
-
-  List<int> _availableYears(List<HobbyLogEntry> entries, int currentYear) {
-    final years = entries.map((entry) => entry.date.year).toSet()
-      ..add(currentYear);
-    final sorted = years.toList()..sort((a, b) => b.compareTo(a));
-    return sorted;
-  }
-}
-
-class _TopPanel extends StatelessWidget {
-  const _TopPanel({
-    required this.hobbyName,
-    required this.hobbyDescription,
-    required this.todayCompleted,
-    required this.todayNote,
-    required this.onToggleToday,
-    required this.onAddReflectionToday,
-    required this.todayLabel,
-    required this.currentStreak,
-    required this.longestStreak,
-    required this.totalCompletions,
-    required this.thisYearCount,
-    required this.last30DaysCount,
-    required this.reminderEnabled,
-    required this.reminderHour,
-    required this.reminderMinute,
-    required this.nextReminder,
-    required this.nextReminderCountdown,
-  });
-
-  final String hobbyName;
-  final String hobbyDescription;
-  final bool todayCompleted;
-  final String todayNote;
-  final VoidCallback onToggleToday;
-  final VoidCallback onAddReflectionToday;
-  final String todayLabel;
-  final int currentStreak;
-  final int longestStreak;
-  final int totalCompletions;
-  final int thisYearCount;
-  final int last30DaysCount;
-  final bool reminderEnabled;
-  final int? reminderHour;
-  final int? reminderMinute;
-  final DateTime? nextReminder;
-  final String? nextReminderCountdown;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradientEnd =
-        Color.lerp(
-          theme.colorScheme.primary,
-          theme.colorScheme.tertiary,
-          0.4,
-        ) ??
-        theme.colorScheme.primary;
-    final gradientMid = Color.lerp(
-      theme.colorScheme.primary,
-      gradientEnd,
-      0.5,
-    )!;
-    final foreground =
-        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, gradientEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.2),
-            blurRadius: 30,
-            offset: const Offset(0, 18),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: foreground.withValues(alpha: 0.12),
-            ),
-            child: Text(
-              'Focus Area',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            hobbyName,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
-          ),
-          if (hobbyDescription.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              hobbyDescription,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: foreground.withValues(alpha: 0.88),
-                height: 1.4,
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _ReminderBadge(
-                icon: reminderEnabled
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_off_outlined,
-                label: reminderEnabled ? 'Reminder enabled' : 'No reminder',
-                foreground: foreground,
-              ),
-              if (reminderEnabled &&
-                  reminderHour != null &&
-                  reminderMinute != null)
-                _ReminderBadge(
-                  icon: Icons.schedule_outlined,
-                  label:
-                      '${reminderHour.toString().padLeft(2, '0')}:${reminderMinute.toString().padLeft(2, '0')}',
-                  foreground: foreground,
-                ),
-            ],
-          ),
-          if (nextReminder != null && nextReminderCountdown != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                color: foreground.withValues(alpha: 0.12),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.alarm_on_outlined, color: foreground),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Next reminder in $nextReminderCountdown',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: foreground,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${AppDate.prettyLabel(nextReminder!)} at ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: nextReminder!.hour, minute: nextReminder!.minute))}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: foreground.withValues(alpha: 0.88),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      todayCompleted
-                          ? 'Marked complete for today'
-                          : 'Today is still open',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      todayLabel,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: foreground.withValues(alpha: 0.88),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              FilledButton.tonalIcon(
-                onPressed: onToggleToday,
-                icon: Icon(
-                  todayCompleted
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
-                ),
-                label: Text(todayCompleted ? 'Completed' : 'Mark done'),
-              ),
-            ],
-          ),
-          if (todayCompleted && todayNote.trim().isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                color: foreground.withValues(alpha: 0.12),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.auto_stories_outlined,
-                    color: foreground,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      todayNote,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: foreground.withValues(alpha: 0.9),
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (todayCompleted && todayNote.trim().isEmpty) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onAddReflectionToday,
-                icon: Icon(
-                  Icons.edit_note_outlined,
-                  color: foreground,
-                  size: 18,
-                ),
-                label: Text(
-                  'Add a quick reflection',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: foreground,
-                  backgroundColor: foreground.withValues(alpha: 0.12),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _TopMetric(
-                label: 'Current streak',
-                value: '${currentStreak}d',
-                foreground: foreground,
-              ),
-              _TopMetric(
-                label: 'Longest streak',
-                value: '${longestStreak}d',
-                foreground: foreground,
-              ),
-              _TopMetric(
-                label: 'Total logs',
-                value: '$totalCompletions',
-                foreground: foreground,
-              ),
-              _TopMetric(
-                label: 'This year',
-                value: '$thisYearCount',
-                foreground: foreground,
-              ),
-              _TopMetric(
-                label: 'Last 30 days',
-                value: '$last30DaysCount',
-                foreground: foreground,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterDropdown<T> extends StatelessWidget {
-  const _FilterDropdown({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.onChanged,
-  });
-
-  final String label;
-  final T value;
-  final List<DropdownMenuItem<T>> items;
-  final ValueChanged<T?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 170,
-      child: DropdownButtonFormField<T>(
-        initialValue: value,
-        items: items,
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-      ),
-    );
-  }
-}
-
-class _SurfaceMetricChip extends StatelessWidget {
-  const _SurfaceMetricChip({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: theme.colorScheme.surfaceContainerLow,
-      ),
-      child: Text(
-        '$value $label',
-        style: theme.textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _ReminderBadge extends StatelessWidget {
-  const _ReminderBadge({
-    required this.icon,
-    required this.label,
-    required this.foreground,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: foreground.withValues(alpha: 0.12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: foreground),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TopMetric extends StatelessWidget {
-  const _TopMetric({
-    required this.label,
-    required this.value,
-    required this.foreground,
-  });
-
-  final String label;
-  final String value;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: foreground.withValues(alpha: 0.12),
-      ),
-      child: Text(
-        '$value $label',
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+              ],
+            );
+          }
+          return MonthHeatmapCard(
+            title: AppDate.monthLabel(index),
+            year: _year,
+            month: index,
+            completionKeys: entries.keys.toSet(),
+            notesByDateKey: {
+              for (final e in entries.values)
+                if (e.hasNote) e.dateKey: e.note,
+            },
+            onDateTap: widget.onDateTap,
+            showMonthlyReflections: true,
+          );
+        },
+      );
+    }),
+  );
 }

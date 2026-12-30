@@ -15,6 +15,15 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+// Some plugins pin an older compileSdk than their AndroidX dependencies require.
+subprojects {
+    afterEvaluate {
+        extensions.findByName("android")?.let { android ->
+            @Suppress("DEPRECATION")
+            (android as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }

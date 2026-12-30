@@ -6,6 +6,7 @@ import 'controllers/hobby_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'data/database_service.dart';
 import 'services/notification_service.dart';
+import 'services/widget_service.dart';
 import 'views/splash_page.dart';
 
 void main() async {
@@ -21,12 +22,15 @@ void main() async {
   await appFlowController.init();
   await appFlowController.ensureDefaultHobbies(databaseService);
 
+  final widgetService = WidgetService();
+
   Get.put(databaseService, permanent: true);
+  Get.put(widgetService, permanent: true);
   Get.put(notificationService, permanent: true);
   Get.put(settingsController, permanent: true);
   Get.put(appFlowController, permanent: true);
   Get.put(
-    HobbyController(databaseService, notificationService),
+    HobbyController(databaseService, notificationService, widgetService),
     permanent: true,
   );
 

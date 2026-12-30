@@ -1,5 +1,25 @@
 # Release Tracker
 
+## v1.2.0 (build 7) — Journal UI refresh
+
+### Updated
+- Replaced gradient heroes and dense dashboard cards with warm neutral surfaces, bold date typography, and compact reorderable hobby rows.
+- Added circular month calendars with independent today/completion states, reflection indicators, and a date picker for narrow layouts.
+- Simplified hobby details, full-year records, hobby/reflection editors, settings, appearance, onboarding, and splash.
+- Added Paper Orange for fresh installs while retaining existing saved palette and lighting preferences.
+- Bundled the Inter font and its SIL Open Font License for offline typography.
+- Added accessible hobby move actions and focused calendar, editor, and preference regression tests.
+
+### Added
+- Added Android home screen widgets for one hobby’s month calendar and recent activity across hobbies.
+
+### Fixed
+- Restored readable hour and minute digits in the reminder time picker.
+
+### Validation
+- Verified widget pinning, calendar updates, and reminder time entry on the Android emulator.
+
+
 ## v1.1.1 - 2026-03-26
 
 ### Added

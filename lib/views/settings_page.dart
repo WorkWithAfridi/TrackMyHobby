@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../controllers/hobby_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../data/database_service.dart';
+import '../services/widget_service.dart';
 import 'theme_settings_page.dart';
 
 enum _BackupFormat { json, xlsx }
@@ -29,104 +30,97 @@ class SettingsPage extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
-    final hobbyController = Get.find<HobbyController>();
-    final databaseService = Get.find<DatabaseService>();
-
+    final hobbies = Get.find<HobbyController>();
+    final db = Get.find<DatabaseService>();
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: Obx(() {
-        final theme = Theme.of(context);
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            _HeroCard(
-              title: 'Shape the app around your rhythm',
-              subtitle:
-                  'Tune the look, protect your data, and keep the experience feeling distinctly yours.',
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'General',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Obx(
+            () => ListTile(
+              title: const Text('Appearance'),
+              subtitle: Text(
+                '${controller.selectedPalette.label} · ${controller.themeModeLabel}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ThemeSettingsPage()),
               ),
             ),
-            const SizedBox(height: 10),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Theme & appearance'),
-                subtitle: Text(
-                  '${controller.selectedPalette.label} palette • ${controller.themeModeLabel} mode',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ThemeSettingsPage(),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Data',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.backup_outlined),
-                title: const Text('Backup data'),
-                subtitle: const Text(
-                  'Export hobbies, reminders, and logs as JSON or Excel, then save or share the file.',
-                ),
-                trailing: FilledButton.tonal(
-                  onPressed: () => _backupData(context, databaseService),
-                  child: const Text('Backup'),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.restore_page_outlined),
-                title: const Text('Restore data'),
-                subtitle: const Text(
-                  'Import a backup and replace what is currently stored on this device.',
-                ),
-                trailing: FilledButton.tonal(
-                  onPressed: () =>
-                      _restoreData(context, databaseService, hobbyController),
-                  child: const Text('Restore'),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  Icons.delete_forever_outlined,
-                  color: theme.colorScheme.error,
-                ),
-                title: const Text('Reset all data'),
-                subtitle: const Text(
-                  'Remove every hobby, reminder, and activity log stored locally.',
-                ),
-                trailing: FilledButton.tonal(
-                  onPressed: () => _confirmResetData(context, hobbyController),
-                  child: const Text('Reset'),
-                ),
-              ),
+          ),
+          if (Get.isRegistered<WidgetService>() &&
+              Get.find<WidgetService>().isSupported) ...[
+            const Divider(),
+            ListTile(
+              title: const Text('Home screen widgets'),
+              subtitle: const Text('Pin your calendar to the home screen.'),
+              trailing: const Icon(Icons.add),
+              onTap: () => _chooseWidget(context),
             ),
           ],
-        );
-      }),
+          const Divider(),
+          const Text('YOUR DATA'),
+          ListTile(
+            title: const Text('Backup'),
+            subtitle: const Text('Save or share JSON or Excel.'),
+            trailing: const Icon(Icons.north_east),
+            onTap: () => _backupData(context, db),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            title: const Text('Restore'),
+            subtitle: const Text('Replace local data from a backup.'),
+            trailing: const Icon(Icons.south_west),
+            onTap: () => _restoreData(context, db, hobbies),
+          ),
+          const Divider(),
+          ListTile(
+            title: Text(
+              'Reset all data',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            subtitle: const Text('Permanently remove hobbies and history.'),
+            onTap: () => _confirmResetData(context, hobbies),
+          ),
+        ],
+      ),
     );
+  }
+
+  Future<void> _chooseWidget(BuildContext context) async {
+    final kind = await showModalBottomSheet<HomeWidgetKind>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Month calendar'),
+              subtitle: const Text('One hobby, as a dot calendar.'),
+              onTap: () => Navigator.of(context).pop(HomeWidgetKind.month),
+            ),
+            ListTile(
+              title: const Text('All hobbies'),
+              subtitle: const Text('Every hobby with its recent days.'),
+              onTap: () => Navigator.of(context).pop(HomeWidgetKind.overview),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final requested = await Get.find<WidgetService>().requestPin(kind);
+    if (!requested) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Touch and hold your home screen, choose Widgets, then Track My Hobby.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmResetData(
@@ -144,19 +138,12 @@ class SettingsPage extends GetView<SettingsController> {
             vertical: 24,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                colors: [
-                  theme.colorScheme.surfaceContainerHigh,
-                  theme.colorScheme.surfaceContainer,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              borderRadius: BorderRadius.circular(16),
+              color: theme.colorScheme.surfaceContainer,
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -486,19 +473,12 @@ class SettingsPage extends GetView<SettingsController> {
                 vertical: 24,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.surfaceContainerHigh,
-                      theme.colorScheme.surfaceContainer,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  color: theme.colorScheme.surfaceContainer,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -598,19 +578,12 @@ class SettingsPage extends GetView<SettingsController> {
             vertical: 24,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                colors: [
-                  theme.colorScheme.surfaceContainerHigh,
-                  theme.colorScheme.surfaceContainer,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              borderRadius: BorderRadius.circular(16),
+              color: theme.colorScheme.surfaceContainer,
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -679,63 +652,6 @@ class SettingsPage extends GetView<SettingsController> {
           ),
         );
       },
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradientEnd =
-        Color.lerp(
-          theme.colorScheme.primary,
-          theme.colorScheme.tertiary,
-          0.45,
-        ) ??
-        theme.colorScheme.primary;
-    final gradientMid = Color.lerp(
-      theme.colorScheme.primary,
-      gradientEnd,
-      0.5,
-    )!;
-    final foreground =
-        ThemeData.estimateBrightnessForColor(gradientMid) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, gradientEnd],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: foreground.withValues(alpha: 0.9),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
