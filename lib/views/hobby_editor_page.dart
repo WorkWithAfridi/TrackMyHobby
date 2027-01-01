@@ -13,6 +13,7 @@ class HobbyEditorResult {
     required this.reminderEnabled,
     required this.reminderHour,
     required this.reminderMinute,
+    this.weeklyGoal = 7,
   });
 
   final HobbyEditorAction action;
@@ -21,6 +22,7 @@ class HobbyEditorResult {
   final bool reminderEnabled;
   final int? reminderHour;
   final int? reminderMinute;
+  final int weeklyGoal;
 }
 
 class HobbyEditorPage extends StatefulWidget {
@@ -33,6 +35,7 @@ class HobbyEditorPage extends StatefulWidget {
     required this.initialReminderEnabled,
     required this.initialReminderHour,
     required this.initialReminderMinute,
+    this.initialWeeklyGoal = 7,
   });
 
   final String title;
@@ -42,6 +45,7 @@ class HobbyEditorPage extends StatefulWidget {
   final bool initialReminderEnabled;
   final int? initialReminderHour;
   final int? initialReminderMinute;
+  final int initialWeeklyGoal;
 
   @override
   State<HobbyEditorPage> createState() => _HobbyEditorPageState();
@@ -52,6 +56,7 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
   late final TextEditingController _descriptionController;
   late bool _reminderEnabled;
   late TimeOfDay _reminderTime;
+  late int _weeklyGoal;
   bool _saving = false;
 
   bool get _isEditing => widget.initialName.trim().isNotEmpty;
@@ -64,6 +69,7 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
       text: widget.initialDescription,
     );
     _reminderEnabled = widget.initialReminderEnabled;
+    _weeklyGoal = widget.initialWeeklyGoal.clamp(1, 7);
     _reminderTime = TimeOfDay(
       hour: widget.initialReminderHour ?? 20,
       minute: widget.initialReminderMinute ?? 0,
@@ -98,6 +104,30 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
           ),
         ),
         const Divider(),
+        Text('Weekly goal', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          _weeklyGoal == 7
+              ? 'Every day.'
+              : '$_weeklyGoal ${_weeklyGoal == 1 ? 'day' : 'days'} a week. Rest days never break your run.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var goal = 1; goal <= 7; goal++)
+              ChoiceChip(
+                label: Text(goal == 7 ? 'Daily' : '$goal×'),
+                selected: _weeklyGoal == goal,
+                onSelected: _saving
+                    ? null
+                    : (_) => setState(() => _weeklyGoal = goal),
+              ),
+          ],
+        ),
+        const Divider(),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Gentle reminder'),
@@ -117,7 +147,7 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
         const SizedBox(height: 32),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: Text(_saving ? 'Savingâ€¦' : widget.submitLabel),
+          child: Text(_saving ? 'Saving…' : widget.submitLabel),
         ),
         if (_isEditing) ...[
           const Divider(),
@@ -182,6 +212,7 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
         reminderEnabled: _reminderEnabled,
         reminderHour: _reminderEnabled ? _reminderTime.hour : null,
         reminderMinute: _reminderEnabled ? _reminderTime.minute : null,
+        weeklyGoal: _weeklyGoal,
       ),
     );
   }
@@ -223,6 +254,7 @@ class _HobbyEditorPageState extends State<HobbyEditorPage> {
         reminderEnabled: _reminderEnabled,
         reminderHour: _reminderEnabled ? _reminderTime.hour : null,
         reminderMinute: _reminderEnabled ? _reminderTime.minute : null,
+        weeklyGoal: _weeklyGoal,
       ),
     );
   }

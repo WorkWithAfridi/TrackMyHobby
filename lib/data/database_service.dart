@@ -7,7 +7,7 @@ import '../utils/app_date.dart';
 
 class DatabaseService {
   static const _databaseName = 'track_my_hobby.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   Database? _db;
 
@@ -33,6 +33,8 @@ class DatabaseService {
             reminder_enabled INTEGER NOT NULL DEFAULT 0,
             reminder_hour INTEGER,
             reminder_minute INTEGER,
+            weekly_goal INTEGER NOT NULL DEFAULT 7,
+            archived INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
           )
         ''');
@@ -93,6 +95,14 @@ class DatabaseService {
             "ALTER TABLE hobby_logs ADD COLUMN note TEXT NOT NULL DEFAULT ''",
           );
         }
+        if (oldVersion < 6) {
+          await db.execute(
+            'ALTER TABLE hobbies ADD COLUMN weekly_goal INTEGER NOT NULL DEFAULT 7',
+          );
+          await db.execute(
+            'ALTER TABLE hobbies ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+          );
+        }
       },
     );
   }
@@ -120,6 +130,7 @@ class DatabaseService {
     required bool reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    int weeklyGoal = 7,
   }) async {
     final nextSortOrder = await _nextSortOrder();
     return _database.insert('hobbies', {
@@ -129,6 +140,7 @@ class DatabaseService {
       'reminder_enabled': reminderEnabled ? 1 : 0,
       'reminder_hour': reminderEnabled ? reminderHour : null,
       'reminder_minute': reminderEnabled ? reminderMinute : null,
+      'weekly_goal': weeklyGoal.clamp(1, 7),
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -144,6 +156,7 @@ class DatabaseService {
     required bool reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    int weeklyGoal = 7,
   }) async {
     await _database.update(
       'hobbies',
@@ -153,7 +166,17 @@ class DatabaseService {
         'reminder_enabled': reminderEnabled ? 1 : 0,
         'reminder_hour': reminderEnabled ? reminderHour : null,
         'reminder_minute': reminderEnabled ? reminderMinute : null,
+        'weekly_goal': weeklyGoal.clamp(1, 7),
       },
+      where: 'id = ?',
+      whereArgs: [hobbyId],
+    );
+  }
+
+  Future<void> setArchived(int hobbyId, bool archived) async {
+    await _database.update(
+      'hobbies',
+      {'archived': archived ? 1 : 0},
       where: 'id = ?',
       whereArgs: [hobbyId],
     );
@@ -234,7 +257,7 @@ class DatabaseService {
     final logs = await _database.query('hobby_logs', orderBy: 'id ASC');
 
     return {
-      'version': 4,
+      'version': 5,
       'exported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,
@@ -261,6 +284,9 @@ class DatabaseService {
         'reminder_enabled': ((e['reminder_enabled'] as int?) ?? 0),
         'reminder_hour': e['reminder_hour'] as int?,
         'reminder_minute': e['reminder_minute'] as int?,
+        // Older backups predate goals and pausing.
+        'weekly_goal': ((e['weekly_goal'] as int?) ?? 7).clamp(1, 7),
+        'archived': (e['archived'] as int?) == 1 ? 1 : 0,
         'created_at': e['created_at'] as String,
       };
     }).toList();

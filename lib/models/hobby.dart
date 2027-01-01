@@ -8,6 +8,8 @@ class Hobby {
     required this.reminderEnabled,
     required this.reminderHour,
     required this.reminderMinute,
+    this.weeklyGoal = 7,
+    this.archived = false,
   });
 
   final int id;
@@ -19,6 +21,14 @@ class Hobby {
   final int? reminderHour;
   final int? reminderMinute;
 
+  /// Days per week the person is aiming for (1-7). 7 means every day.
+  final int weeklyGoal;
+
+  /// Paused hobbies keep their history but leave Today, widgets and reminders.
+  final bool archived;
+
+  bool get isDaily => weeklyGoal >= 7;
+
   factory Hobby.fromMap(Map<String, Object?> map) {
     return Hobby(
       id: map['id'] as int,
@@ -29,6 +39,8 @@ class Hobby {
       reminderEnabled: ((map['reminder_enabled'] as int?) ?? 0) == 1,
       reminderHour: map['reminder_hour'] as int?,
       reminderMinute: map['reminder_minute'] as int?,
+      weeklyGoal: ((map['weekly_goal'] as int?) ?? 7).clamp(1, 7),
+      archived: ((map['archived'] as int?) ?? 0) == 1,
     );
   }
 
@@ -41,6 +53,8 @@ class Hobby {
     bool? reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    int? weeklyGoal,
+    bool? archived,
   }) {
     return Hobby(
       id: id ?? this.id,
@@ -51,6 +65,8 @@ class Hobby {
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       reminderHour: reminderHour ?? this.reminderHour,
       reminderMinute: reminderMinute ?? this.reminderMinute,
+      weeklyGoal: weeklyGoal ?? this.weeklyGoal,
+      archived: archived ?? this.archived,
     );
   }
 
@@ -64,6 +80,8 @@ class Hobby {
       'reminder_enabled': reminderEnabled ? 1 : 0,
       'reminder_hour': reminderHour,
       'reminder_minute': reminderMinute,
+      'weekly_goal': weeklyGoal,
+      'archived': archived ? 1 : 0,
     };
   }
 }

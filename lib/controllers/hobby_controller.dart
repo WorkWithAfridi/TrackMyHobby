@@ -54,7 +54,14 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
   Timer? _midnightTimer;
   String? _lastReminderSyncDateKey;
 
-  int get hobbyCount => summaries.length;
+  /// Hobbies on Today, widgets and reminders (not paused).
+  List<HobbySummary> get activeSummaries =>
+      summaries.where((s) => !s.hobby.archived).toList();
+
+  List<HobbySummary> get pausedSummaries =>
+      summaries.where((s) => s.hobby.archived).toList();
+
+  int get hobbyCount => activeSummaries.length;
 
   int get totalCompletionsAcrossHobbies {
     return summaries.fold(
@@ -65,7 +72,9 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
 
   int get completedTodayCount {
     final todayKey = AppDate.storageKey(DateTime.now());
-    return summaries.where((s) => s.logEntries.containsKey(todayKey)).length;
+    return activeSummaries
+        .where((s) => s.logEntries.containsKey(todayKey))
+        .length;
   }
 
   int get activeStreakCount {
@@ -157,6 +166,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     required bool reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    int weeklyGoal = 7,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -167,6 +177,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
       reminderEnabled: reminderEnabled,
       reminderHour: reminderHour,
       reminderMinute: reminderMinute,
+      weeklyGoal: weeklyGoal,
     );
     await loadHobbies();
   }
@@ -193,6 +204,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     required bool reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    int weeklyGoal = 7,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -204,9 +216,20 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
       reminderEnabled: reminderEnabled,
       reminderHour: reminderHour,
       reminderMinute: reminderMinute,
+      weeklyGoal: weeklyGoal,
     );
     await loadHobbies();
   }
+
+  /// Pausing keeps history but removes the hobby from Today, widgets and
+  /// reminders. Resuming puts it back.
+  Future<void> setPaused(int hobbyId, bool paused) async {
+    await _databaseService.setArchived(hobbyId, paused);
+    await loadHobbies();
+  }
+
+  HobbySummary? summaryFor(int hobbyId) =>
+      summaries.firstWhereOrNull((s) => s.hobby.id == hobbyId);
 
   Future<void> resetAllData() async {
     await _databaseService.clearAllData();
@@ -324,11 +347,14 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     );
   }
 
+  /// Reorders the active (Today) list; indexes refer to [activeSummaries].
+  /// Paused hobbies keep their relative order after the active ones.
   Future<void> reorderSummaries(int oldIndex, int newIndex) async {
+    final active = activeSummaries;
     if (oldIndex < 0 ||
-        oldIndex >= summaries.length ||
+        oldIndex >= active.length ||
         newIndex < 0 ||
-        newIndex > summaries.length) {
+        newIndex > active.length) {
       return;
     }
 
@@ -338,9 +364,10 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
     }
     if (targetIndex == oldIndex) return;
 
-    final reordered = summaries.toList();
+    final reordered = active;
     final moved = reordered.removeAt(oldIndex);
     reordered.insert(targetIndex, moved);
+    reordered.addAll(pausedSummaries);
 
     final normalized = <HobbySummary>[];
     for (var index = 0; index < reordered.length; index++) {
@@ -504,7 +531,7 @@ class HobbyController extends GetxController with WidgetsBindingObserver {
         light: settings.buildTheme(Brightness.light).colorScheme,
         dark: settings.buildTheme(Brightness.dark).colorScheme,
         themeMode: settings.themeMode.value,
-        hobbies: summaries.map(
+        hobbies: activeSummaries.map(
           (s) => WidgetHobby(
             id: s.hobby.id,
             name: s.hobby.name,

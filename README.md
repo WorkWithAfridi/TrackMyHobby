@@ -33,6 +33,10 @@ A lot of habit apps feel either too clinical or too demanding. Track My Hobby is
 
 - Create, edit, and delete hobbies.
 - Mark hobbies as done for today directly from the dashboard.
+- Set a weekly goal per hobby (1–6 days a week, or daily); rest days never break a weekly run.
+- Pause a hobby to rest it without losing history, then resume it any time.
+- Insights: weekly and monthly totals, consistency against goals, best weekday and a 12-week rhythm.
+- Journal: search every reflection across all hobbies.
 - Open any hobby to see richer detail and historical progress.
 - Tap days in the yearly heatmap to backfill or correct progress.
 

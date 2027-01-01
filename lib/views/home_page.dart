@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:vibration/vibration.dart';
 import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
+import '../utils/hobby_stats.dart';
 import '../widgets/journal.dart';
 import 'hobby_editor_page.dart';
 import 'hobby_detail_page.dart';
@@ -36,6 +37,12 @@ class HomePage extends GetView<HobbyController> {
       if (controller.loading.value) {
         return const Center(child: CircularProgressIndicator());
       }
+      final theme = Theme.of(context);
+      final active = controller.activeSummaries;
+      final paused = controller.pausedSummaries;
+      final today = DateTime.now();
+      final todayKey = AppDate.storageKey(today);
+      final doneToday = controller.completedTodayCount;
       return CustomScrollView(
         slivers: [
           SliverPadding(
@@ -44,123 +51,165 @@ class HomePage extends GetView<HobbyController> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  DateMasthead(date: DateTime.now()),
+                  DateMasthead(date: today),
                   const SizedBox(height: 24),
                   Text(
-                    '${controller.completedTodayCount} of ${controller.hobbyCount} hobbies today',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    active.isEmpty
+                        ? 'A fresh page.'
+                        : doneToday == active.length
+                        ? 'All $doneToday done today. Lovely.'
+                        : '$doneToday of ${active.length} hobbies today',
+                    style: theme.textTheme.titleMedium,
                   ),
-                  const SizedBox(height: 8),
+                  if (active.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: active.isEmpty ? 0 : doneToday / active.length,
+                        minHeight: 6,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        color: theme.colorScheme.secondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                   const Text('A little time for what you love.'),
                   const JournalHeading('Your hobbies'),
-                  if (controller.summaries.isEmpty) ...[
-                    const Text('Make room for something you enjoy.'),
+                  if (active.isEmpty) ...[
+                    Text(
+                      paused.isEmpty
+                          ? 'Make room for something you enjoy.'
+                          : 'Everything is paused. Resume one below, or start something new.',
+                    ),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => _showAddDialog(context),
-                      child: const Text('Create your first hobby'),
+                      child: const Text('Create a hobby'),
                     ),
+                    const SizedBox(height: 24),
                   ],
                 ],
               ),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             sliver: SliverReorderableList(
-              itemCount: controller.summaries.length,
+              itemCount: active.length,
               onReorder: controller.reorderSummaries,
               onReorderStart: (_) => unawaited(_vibrateDragStart()),
               onReorderEnd: (_) => unawaited(_vibrateDrop()),
               itemBuilder: (context, index) {
-                final summary = controller.summaries[index];
+                final summary = active[index];
                 final hobby = summary.hobby;
-                final done = summary.completionKeys.contains(
-                  AppDate.storageKey(DateTime.now()),
-                );
+                final keys = summary.completionKeys;
+                final done = keys.contains(todayKey);
+                final weekDone = HobbyStats.completionsInWeek(keys, today);
+                final progress = hobby.isDaily
+                    ? '$weekDone of 7 this week'
+                    : weekDone >= hobby.weeklyGoal
+                    ? 'Weekly goal met · $weekDone of ${hobby.weeklyGoal}'
+                    : '$weekDone of ${hobby.weeklyGoal} this week';
                 return Material(
                   key: ValueKey(hobby.id),
-                  color: Theme.of(context).scaffoldBackgroundColor,
+                  color: theme.scaffoldBackgroundColor,
                   child: Column(
                     children: [
                       const Divider(height: 1),
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                        ),
-                        title: Text(
-                          hobby.name,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        subtitle: Text(
-                          [
-                            if (hobby.description.isNotEmpty) hobby.description,
-                            if (hobby.reminderEnabled &&
-                                hobby.reminderHour != null)
-                              'Reminder ${TimeOfDay(hour: hobby.reminderHour!, minute: hobby.reminderMinute!).format(context)}',
-                          ].join(' · '),
-                        ),
-                        onTap: () async {
-                          await controller.selectHobby(hobby.id);
-                          if (!context.mounted) return;
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => HobbyDetailPage(
-                                hobbyId: hobby.id,
-                                hobbyName: hobby.name,
-                                hobbyDescription: hobby.description,
-                                reminderEnabled: hobby.reminderEnabled,
-                                reminderHour: hobby.reminderHour,
-                                reminderMinute: hobby.reminderMinute,
+                      InkWell(
+                        onTap: () => _openDetail(context, summary),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Row(
+                            children: [
+                              CheckCircleButton(
+                                done: done,
+                                label: hobby.name,
+                                onPressed: () {
+                                  unawaited(_vibrateDragStart());
+                                  controller.toggleDayForHobby(hobby.id, today);
+                                },
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                      Row(
-                        children: [
-                          TextButton.icon(
-                            onPressed: () {
-                              unawaited(_vibrateDragStart());
-                              controller.toggleDayForHobby(
-                                hobby.id,
-                                DateTime.now(),
-                              );
-                            },
-                            icon: Icon(
-                              done ? Icons.check_circle : Icons.circle_outlined,
-                            ),
-                            label: Text(done ? 'Done' : 'Mark done'),
-                          ),
-                          const Spacer(),
-                          PopupMenuButton<String>(
-                            tooltip: 'Move hobby',
-                            onSelected: (value) => controller.reorderSummaries(
-                              index,
-                              value == 'up' ? index - 1 : index + 2,
-                            ),
-                            itemBuilder: (_) => [
-                              if (index > 0)
-                                const PopupMenuItem(
-                                  value: 'up',
-                                  child: Text('Move up'),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      hobby.name,
+                                      style: theme.textTheme.titleLarge,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    WeekStrip(
+                                      completionKeys: keys,
+                                      today: today,
+                                      dotSize: 12,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      [
+                                        progress,
+                                        if (hobby.reminderEnabled &&
+                                            hobby.reminderHour != null)
+                                          TimeOfDay(
+                                            hour: hobby.reminderHour!,
+                                            minute: hobby.reminderMinute ?? 0,
+                                          ).format(context),
+                                      ].join(' · '),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                              if (index < controller.summaries.length - 1)
-                                const PopupMenuItem(
-                                  value: 'down',
-                                  child: Text('Move down'),
+                              ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Options for ${hobby.name}',
+                                onSelected: (value) {
+                                  if (value == 'pause') {
+                                    controller.setPaused(hobby.id, true);
+                                  } else {
+                                    controller.reorderSummaries(
+                                      index,
+                                      value == 'up' ? index - 1 : index + 2,
+                                    );
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  if (index > 0)
+                                    const PopupMenuItem(
+                                      value: 'up',
+                                      child: Text('Move up'),
+                                    ),
+                                  if (index < active.length - 1)
+                                    const PopupMenuItem(
+                                      value: 'down',
+                                      child: Text('Move down'),
+                                    ),
+                                  const PopupMenuItem(
+                                    value: 'pause',
+                                    child: Text('Pause hobby'),
+                                  ),
+                                ],
+                              ),
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: const SizedBox(
+                                  width: 40,
+                                  height: 48,
+                                  child: Icon(Icons.drag_handle),
                                 ),
+                              ),
                             ],
                           ),
-                          ReorderableDragStartListener(
-                            index: index,
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(Icons.drag_handle),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -168,10 +217,63 @@ class HomePage extends GetView<HobbyController> {
               },
             ),
           ),
+          if (paused.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              sliver: SliverToBoxAdapter(
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(
+                      'Paused · ${paused.length}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: const Text('Resting, with history kept.'),
+                    children: [
+                      for (final summary in paused)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(summary.hobby.name),
+                          subtitle: Text(
+                            '${summary.insight.totalCompletions} sessions logged',
+                          ),
+                          onTap: () => _openDetail(context, summary),
+                          trailing: TextButton(
+                            onPressed: () =>
+                                controller.setPaused(summary.hobby.id, false),
+                            child: const Text('Resume'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
       );
     }),
   );
+
+  Future<void> _openDetail(BuildContext context, HobbySummary summary) async {
+    final hobby = summary.hobby;
+    await controller.selectHobby(hobby.id);
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => HobbyDetailPage(
+          hobbyId: hobby.id,
+          hobbyName: hobby.name,
+          hobbyDescription: hobby.description,
+          reminderEnabled: hobby.reminderEnabled,
+          reminderHour: hobby.reminderHour,
+          reminderMinute: hobby.reminderMinute,
+        ),
+      ),
+    );
+  }
+
   Future<void> _showAddDialog(BuildContext context) async {
     final result = await Navigator.of(context).push<HobbyEditorResult>(
       MaterialPageRoute(
@@ -197,6 +299,7 @@ class HomePage extends GetView<HobbyController> {
         reminderEnabled: result.reminderEnabled,
         reminderHour: result.reminderHour,
         reminderMinute: result.reminderMinute,
+        weeklyGoal: result.weeklyGoal,
       );
     }
   }

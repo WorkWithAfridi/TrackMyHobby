@@ -91,7 +91,8 @@ class NotificationService {
   Future<void> syncReminder(Hobby hobby, Set<String> completionKeys) async {
     if (!_available) return;
 
-    if (!hobby.reminderEnabled ||
+    if (hobby.archived ||
+        !hobby.reminderEnabled ||
         hobby.reminderHour == null ||
         hobby.reminderMinute == null) {
       await cancelReminder(hobby.id);

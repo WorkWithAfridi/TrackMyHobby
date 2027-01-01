@@ -345,6 +345,8 @@ class SettingsPage extends GetView<SettingsController> {
       ex.TextCellValue('reminder_minute'),
       ex.TextCellValue('created_at'),
       ex.TextCellValue('sort_order'),
+      ex.TextCellValue('weekly_goal'),
+      ex.TextCellValue('archived'),
     ]);
     logsSheet.appendRow([
       ex.TextCellValue('id'),
@@ -367,6 +369,8 @@ class SettingsPage extends GetView<SettingsController> {
         ex.TextCellValue('${row['reminder_minute'] ?? ''}'),
         ex.TextCellValue('${row['created_at']}'),
         ex.IntCellValue(_toInt(row['sort_order'] ?? 0)),
+        ex.IntCellValue(_toInt(row['weekly_goal'] ?? 7)),
+        ex.IntCellValue(_toInt(row['archived'] ?? 0)),
       ]);
     }
 
@@ -410,6 +414,8 @@ class SettingsPage extends GetView<SettingsController> {
         'reminder_minute': _nullableInt(_cellValue(row, 5)),
         'created_at': '${_cellValue(row, 6)}',
         'sort_order': _toInt(_cellValue(row, 7) ?? (i - 1)),
+        'weekly_goal': _nullableInt(_cellValue(row, 8)) ?? 7,
+        'archived': _nullableInt(_cellValue(row, 9)) ?? 0,
       });
     }
 
@@ -426,7 +432,7 @@ class SettingsPage extends GetView<SettingsController> {
     }
 
     return {
-      'version': 4,
+      'version': 5,
       'imported_at': DateTime.now().toIso8601String(),
       'hobbies': hobbies,
       'logs': logs,

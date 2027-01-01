@@ -38,6 +38,7 @@ Current release context from `tracker.md`:
 - `lib/views/`: app screens
 - `lib/widgets/`: heatmaps and shared UI pieces
 - `lib/utils/app_date.dart`: date key formatting and reminder/date helpers
+- `lib/utils/hobby_stats.dart`: pure weekly/goal/insight calculations (Monday-start weeks)
 - `test/`: lightweight unit/widget coverage
 - `tracker.md`: release history
 - `SECRET/`: signing material; do not modify or expose unless explicitly asked
@@ -69,7 +70,7 @@ When changing hobby behavior, start in `HobbyController` and make sure UI, datab
 
 Important entities:
 
-- `Hobby`: id, name, description, sort order, reminder settings, created time
+- `Hobby`: id, name, description, sort order, reminder settings, weekly goal (1-7), archived/paused flag, created time
 - `HobbyLogEntry`: hobby/date completion with optional `note`
 - `HobbyInsight`: derived totals and streaks, not persisted directly
 
@@ -77,7 +78,7 @@ Completion is stored by `date_key` in `YYYY-MM-DD` form. Use `AppDate.storageKey
 
 ### Persistence
 
-`DatabaseService` currently uses database version `5`.
+`DatabaseService` currently uses database version `6` (adds `weekly_goal` and `archived` to `hobbies`).
 
 Schema highlights:
 

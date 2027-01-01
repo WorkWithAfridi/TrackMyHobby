@@ -10,21 +10,23 @@ void main() {
     final settings = SettingsController();
     final light = settings.buildTheme(Brightness.light).colorScheme;
     final dark = settings.buildTheme(Brightness.dark).colorScheme;
-    final payload = jsonDecode(
-      WidgetService.buildPayload(
-        light: light,
-        dark: dark,
-        themeMode: ThemeMode.dark,
-        now: DateTime(2026, 12, 30),
-        hobbies: const [
-          WidgetHobby(
-            id: 7,
-            name: 'Guitar',
-            doneKeys: {'2026-12-29', '2020-01-01', '2026-12-01'},
-          ),
-        ],
-      ),
-    ) as Map<String, dynamic>;
+    final payload =
+        jsonDecode(
+              WidgetService.buildPayload(
+                light: light,
+                dark: dark,
+                themeMode: ThemeMode.dark,
+                now: DateTime(2026, 12, 30),
+                hobbies: const [
+                  WidgetHobby(
+                    id: 7,
+                    name: 'Guitar',
+                    doneKeys: {'2026-12-29', '2020-01-01', '2026-12-01'},
+                  ),
+                ],
+              ),
+            )
+            as Map<String, dynamic>;
 
     expect(payload['themeMode'], 'dark');
     final hobby = (payload['hobbies'] as List).single as Map<String, dynamic>;

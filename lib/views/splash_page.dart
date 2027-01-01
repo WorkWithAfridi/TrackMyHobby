@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 
 import '../controllers/app_flow_controller.dart';
 import '../utils/app_assets.dart';
-import 'home_page.dart';
+import 'shell_page.dart';
 import 'onboarding_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -29,7 +29,7 @@ class _SplashPageState extends State<SplashPage> {
 
     final flow = Get.find<AppFlowController>();
     if (flow.onboardingDone.value) {
-      Get.offAll(() => const HomePage());
+      Get.offAll(() => const ShellPage());
     } else {
       Get.offAll(() => const OnboardingPage());
     }

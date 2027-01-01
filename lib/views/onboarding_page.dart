@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/app_flow_controller.dart';
 import '../widgets/journal.dart';
-import 'home_page.dart';
+import 'shell_page.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -29,7 +29,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _finish() async {
     await Get.find<AppFlowController>().markOnboardingDone();
     if (!mounted) return;
-    Get.offAll(() => const HomePage());
+    Get.offAll(() => const ShellPage());
   }
 
   @override

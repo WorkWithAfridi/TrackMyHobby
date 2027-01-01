@@ -1,5 +1,22 @@
 # Release Tracker
 
+## Unreleased
+
+### Added
+- Weekly goals: each hobby can aim for 1–6 days a week or every day. Non-daily hobbies track weeks on target, and an unfinished week never breaks the run.
+- Pause and resume hobbies. Paused hobbies keep their history but leave Today, widgets and reminders.
+- Insights tab with weekly and monthly totals, 30-day consistency against goals, strongest weekday, a 12-week rhythm and per-hobby progress.
+- Journal tab listing every reflection across hobbies, with search and per-hobby filters.
+- Bottom navigation for Today, Insights and Journal.
+
+### Updated
+- Today rows now have a one-tap check circle, this week's dots and weekly progress, plus a progress bar for the day.
+- Hobby details show this week's strip and headline stats.
+- Database schema v6 (`weekly_goal`, `archived`); JSON backup format v5 and Excel `weekly_goal`/`archived` columns. Older backups restore as daily, unpaused hobbies.
+
+### Fixed
+- Garbled punctuation (`â€¦`, `Â·`) on the hobby detail and editor screens.
+
 ## v2.0.0 (build 2000) — Journal UI refresh
 
 ### Updated

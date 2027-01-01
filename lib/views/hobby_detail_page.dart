@@ -5,8 +5,10 @@ import 'package:get/get.dart';
 import 'package:vibration/vibration.dart';
 
 import '../controllers/hobby_controller.dart';
+import '../models/hobby.dart';
 import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
+import '../utils/hobby_stats.dart';
 import '../widgets/year_month_heatmap.dart';
 import '../widgets/journal.dart';
 import 'hobby_editor_page.dart';
@@ -35,56 +37,106 @@ class HobbyDetailPage extends StatefulWidget {
 }
 
 class _HobbyDetailPageState extends State<HobbyDetailPage> {
-  late String _hobbyName;
-  late String _hobbyDescription;
-  late bool _reminderEnabled;
-  late int? _reminderHour;
-  late int? _reminderMinute;
   late HobbyController _controller;
 
   @override
   void initState() {
     super.initState();
-    _hobbyName = widget.hobbyName;
-    _hobbyDescription = widget.hobbyDescription;
-    _reminderEnabled = widget.reminderEnabled;
-    _reminderHour = widget.reminderHour;
-    _reminderMinute = widget.reminderMinute;
     _controller = Get.find<HobbyController>();
   }
 
+  /// The live hobby, so edits, goal changes and pausing show immediately.
+  Hobby get _hobby =>
+      _controller.summaryFor(widget.hobbyId)?.hobby ??
+      Hobby(
+        id: widget.hobbyId,
+        name: widget.hobbyName,
+        createdAt: DateTime.now(),
+        sortOrder: 0,
+        description: widget.hobbyDescription,
+        reminderEnabled: widget.reminderEnabled,
+        reminderHour: widget.reminderHour,
+        reminderMinute: widget.reminderMinute,
+      );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(_hobbyName, maxLines: 1, overflow: TextOverflow.ellipsis),
-      actions: [
-        IconButton(
-          tooltip: 'Edit hobby',
-          onPressed: _showEditDialog,
-          icon: const Icon(Icons.edit_outlined),
-        ),
-      ],
-    ),
-    body: Obx(() {
-      final today = AppDate.dateOnly(DateTime.now());
-      final entries = Map<String, HobbyLogEntry>.from(
-        _controller.selectedLogEntries,
-      );
-      final done = _controller.isCompleted(today);
-      final insight = _controller.selectedInsight.value;
-      final reminder = AppDate.nextReminderDate(
-        reminderEnabled: _reminderEnabled,
-        reminderHour: _reminderHour,
-        reminderMinute: _reminderMinute,
-        completionKeys: entries.keys.toSet(),
-      );
-      return ListView(
+  Widget build(BuildContext context) => Obx(() {
+    final hobby = _hobby;
+    final theme = Theme.of(context);
+    final today = AppDate.dateOnly(DateTime.now());
+    final entries = Map<String, HobbyLogEntry>.from(
+      _controller.selectedLogEntries,
+    );
+    final keys = entries.keys.toSet();
+    final done = _controller.isCompleted(today);
+    final insight = _controller.selectedInsight.value;
+    final reminder = hobby.archived
+        ? null
+        : AppDate.nextReminderDate(
+            reminderEnabled: hobby.reminderEnabled,
+            reminderHour: hobby.reminderHour,
+            reminderMinute: hobby.reminderMinute,
+            completionKeys: keys,
+          );
+    final weekDone = HobbyStats.completionsInWeek(keys, today);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hobby.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: 'Edit hobby',
+            onPressed: () => _showEditDialog(hobby),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            onSelected: (value) {
+              if (value == 'pause') _setPaused(true);
+              if (value == 'resume') _setPaused(false);
+            },
+            itemBuilder: (_) => [
+              if (hobby.archived)
+                const PopupMenuItem(
+                  value: 'resume',
+                  child: Text('Resume hobby'),
+                )
+              else
+                const PopupMenuItem(value: 'pause', child: Text('Pause hobby')),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (hobby.archived) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Paused. Your history is safe. Resume to bring it back to Today.',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () => _setPaused(false),
+                    child: const Text('Resume'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
           DateMasthead(date: today, large: true),
           const SizedBox(height: 24),
-          if (_hobbyDescription.isNotEmpty) ...[
-            Text(_hobbyDescription),
+          if (hobby.description.isNotEmpty) ...[
+            Text(hobby.description),
             const SizedBox(height: 16),
           ],
           FilledButton.icon(
@@ -95,6 +147,7 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
           if (done)
             TextButton(
               onPressed: () => _openLogEntryEditor(
+                hobby: hobby,
                 date: today,
                 currentlyCompleted: true,
                 initialNote: _controller.noteForSelectedDate(today),
@@ -102,14 +155,76 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
               child: Text(
                 _controller.noteForSelectedDate(today).isEmpty
                     ? 'Add a reflection'
-                    : 'Edit todayâ€™s reflection',
+                    : 'Edit today’s reflection',
               ),
             ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'THIS WEEK',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+              Text(
+                hobby.isDaily
+                    ? '$weekDone of 7 days'
+                    : weekDone >= hobby.weeklyGoal
+                    ? 'Goal met · $weekDone of ${hobby.weeklyGoal}'
+                    : '$weekDone of ${hobby.weeklyGoal}',
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          WeekStrip(completionKeys: keys, today: today, showLabels: true),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              if (hobby.isDaily)
+                Expanded(
+                  child: StatFigure(
+                    value: '${insight.currentStreak}',
+                    label: 'day streak',
+                  ),
+                )
+              else
+                Expanded(
+                  child: StatFigure(
+                    value:
+                        '${HobbyStats.weeksOnTarget(keys, hobby.weeklyGoal, since: hobby.createdAt)}',
+                    label: 'weeks on target',
+                  ),
+                ),
+              Expanded(
+                child: hobby.isDaily
+                    ? StatFigure(
+                        value: '${insight.longestStreak}',
+                        label: 'best streak',
+                      )
+                    : StatFigure(
+                        value:
+                            '${HobbyStats.longestWeeksOnTarget(keys, hobby.weeklyGoal, since: hobby.createdAt)}',
+                        label: 'best run of weeks',
+                      ),
+              ),
+              Expanded(
+                child: StatFigure(
+                  value: '${insight.totalCompletions}',
+                  label: 'sessions',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           MonthHeatmapCard(
             title: AppDate.monthYearLabel(today.year, today.month),
             year: today.year,
             month: today.month,
-            completionKeys: entries.keys.toSet(),
+            completionKeys: keys,
             notesByDateKey: {
               for (final e in entries.values)
                 if (e.hasNote) e.dateKey: e.note,
@@ -121,38 +236,47 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
             contentPadding: EdgeInsets.zero,
             title: const Text('View all records'),
             trailing: const Icon(Icons.arrow_forward),
-            onTap: _openAllRecordsScreen,
+            onTap: () => _openAllRecordsScreen(hobby),
           ),
-          const Divider(),
-          Text(
-            '${insight.currentStreak} current streak Â· ${insight.longestStreak} best streak',
-          ),
-          const SizedBox(height: 8),
-          Text('${insight.totalCompletions} total sessions'),
           if (reminder != null) ...[
             const Divider(),
             const Text('NEXT REMINDER'),
             const SizedBox(height: 8),
             Text(
-              '${AppDate.prettyLabel(reminder)} Â· ${TimeOfDay.fromDateTime(reminder).format(context)} Â· in ${AppDate.countdownLabel(reminder)}',
+              '${AppDate.prettyLabel(reminder)} · ${TimeOfDay.fromDateTime(reminder).format(context)} · in ${AppDate.countdownLabel(reminder)}',
             ),
           ],
         ],
-      );
-    }),
-  );
+      ),
+    );
+  });
 
-  Future<void> _showEditDialog() async {
+  Future<void> _setPaused(bool paused) async {
+    await _controller.setPaused(widget.hobbyId, paused);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          paused
+              ? 'Paused. It will wait for you under Paused on Today.'
+              : 'Welcome back. It’s on Today again.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditDialog(Hobby hobby) async {
     final result = await Navigator.of(context).push<HobbyEditorResult>(
       MaterialPageRoute(
         builder: (_) => HobbyEditorPage(
           title: 'Edit hobby',
           submitLabel: 'Save changes',
-          initialName: _hobbyName,
-          initialDescription: _hobbyDescription,
-          initialReminderEnabled: _reminderEnabled,
-          initialReminderHour: _reminderHour,
-          initialReminderMinute: _reminderMinute,
+          initialName: hobby.name,
+          initialDescription: hobby.description,
+          initialReminderEnabled: hobby.reminderEnabled,
+          initialReminderHour: hobby.reminderHour,
+          initialReminderMinute: hobby.reminderMinute,
+          initialWeeklyGoal: hobby.weeklyGoal,
         ),
       ),
     );
@@ -171,15 +295,8 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
       reminderEnabled: result.reminderEnabled,
       reminderHour: result.reminderHour,
       reminderMinute: result.reminderMinute,
+      weeklyGoal: result.weeklyGoal,
     );
-    if (!mounted) return;
-    setState(() {
-      _hobbyName = result.name;
-      _hobbyDescription = result.description;
-      _reminderEnabled = result.reminderEnabled;
-      _reminderHour = result.reminderHour;
-      _reminderMinute = result.reminderMinute;
-    });
   }
 
   Future<void> _quickToggleToday(DateTime date) async {
@@ -198,6 +315,7 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
   }
 
   Future<void> _openLogEntryEditor({
+    required Hobby hobby,
     required DateTime date,
     required bool currentlyCompleted,
     required String initialNote,
@@ -205,7 +323,7 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     unawaited(_vibrateToggle());
     final result = await showLogEntryEditorPage(
       context: context,
-      hobbyName: _hobbyName,
+      hobbyName: hobby.name,
       date: date,
       currentlyCompleted: currentlyCompleted,
       initialNote: initialNote,
@@ -220,12 +338,12 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     );
   }
 
-  Future<void> _openAllRecordsScreen() {
+  Future<void> _openAllRecordsScreen(Hobby hobby) {
     return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _CalendarPage(
           controller: _controller,
-          hobbyName: _hobbyName,
+          hobbyName: hobby.name,
           onDateTap: _handleCalendarDateTap,
         ),
       ),
@@ -236,6 +354,7 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     final key = AppDate.storageKey(date);
     final entry = _controller.selectedLogEntries[key];
     await _openLogEntryEditor(
+      hobby: _hobby,
       date: date,
       currentlyCompleted: entry != null,
       initialNote: entry?.note ?? '',
