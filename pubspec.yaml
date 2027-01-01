@@ -1,7 +1,7 @@
 name: trackmyhobby
 description: "A privacy-focused, offline-first hobby tracker."
 publish_to: "none"
-version: 2.0.0+2000
+version: 2.1.0+2001
 
 environment:
   sdk: ^3.10.7

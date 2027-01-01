@@ -9,6 +9,8 @@ import '../models/hobby.dart';
 import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
 import '../utils/hobby_stats.dart';
+import '../utils/milestones.dart';
+import '../widgets/motion.dart';
 import '../widgets/year_month_heatmap.dart';
 import '../widgets/journal.dart';
 import 'hobby_editor_page.dart';
@@ -139,10 +141,38 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
             Text(hobby.description),
             const SizedBox(height: 16),
           ],
-          FilledButton.icon(
-            onPressed: () => _quickToggleToday(today),
-            icon: Icon(done ? Icons.check : Icons.add),
-            label: Text(done ? 'Completed' : 'Mark done'),
+          Builder(
+            builder: (buttonContext) => AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: done
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.secondary,
+                  foregroundColor: done
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSecondary,
+                ),
+                onPressed: () => _quickToggleToday(buttonContext, hobby, today),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: Icon(
+                    done ? Icons.check : Icons.add,
+                    key: ValueKey(done),
+                  ),
+                ),
+                label: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  child: Text(
+                    done ? 'Completed' : 'Mark done',
+                    key: ValueKey(done),
+                  ),
+                ),
+              ),
+            ),
           ),
           if (done)
             TextButton(
@@ -299,9 +329,34 @@ class _HobbyDetailPageState extends State<HobbyDetailPage> {
     );
   }
 
-  Future<void> _quickToggleToday(DateTime date) async {
+  Future<void> _quickToggleToday(
+    BuildContext buttonContext,
+    Hobby hobby,
+    DateTime date,
+  ) async {
+    final before = _controller.selectedLogEntries.keys.toSet();
     unawaited(_vibrateToggle());
     await _controller.toggleDayForHobby(widget.hobbyId, date);
+    if (!buttonContext.mounted) return;
+    final after = _controller.selectedLogEntries.keys.toSet();
+    if (after.length > before.length) {
+      CelebrationBurst.fromWidget(buttonContext, spread: 90);
+    }
+    final milestone = Milestones.afterLogging(
+      hobby: hobby,
+      before: before,
+      after: after,
+    );
+    if (milestone == null) return;
+    CelebrationBurst.fromWidget(buttonContext, spread: 170);
+    ScaffoldMessenger.of(buttonContext)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(milestone.message),
+        ),
+      );
   }
 
   Future<void> _vibrateToggle() async {

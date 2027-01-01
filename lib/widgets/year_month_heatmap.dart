@@ -210,7 +210,13 @@ class MonthHeatmapCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            '${List.generate(days, (i) => AppDate.storageKey(DateTime(year, month, i + 1))).where(completionKeys.contains).length} sessions · ${notes.length} reflections',
+            _monthSummary(
+              List.generate(
+                days,
+                (i) => AppDate.storageKey(DateTime(year, month, i + 1)),
+              ).where(completionKeys.contains).length,
+              notes.length,
+            ),
             style: theme.textTheme.bodySmall,
           ),
           if (showMonthlyReflections && notes.isNotEmpty) ...[
@@ -236,4 +242,8 @@ class MonthHeatmapCard extends StatelessWidget {
       ),
     );
   }
+
+  static String _monthSummary(int sessions, int reflections) =>
+      '$sessions ${sessions == 1 ? 'session' : 'sessions'} · '
+      '$reflections ${reflections == 1 ? 'reflection' : 'reflections'}';
 }

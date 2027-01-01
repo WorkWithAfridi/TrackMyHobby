@@ -1,8 +1,12 @@
 # Release Tracker
 
-## Unreleased
+## v2.1.0 (build 2001) — Weekly goals, Insights and motion
 
 ### Added
+- Fluid motion: staggered fade-in lists, animated progress bar and charts, a tactile check-off with a ring pulse, count-up stats, and a gentle page transition. Motion honours the system reduce-motion setting.
+- Celebrations: a confetti burst and a short message for streak milestones, session milestones and weekly goals met, plus an all-done note for the day.
+- A rotating, supportive line under the date on Today.
+- Weekly hobbies show their best run of weeks on target instead of a best day streak.
 - Weekly goals: each hobby can aim for 1–6 days a week or every day. Non-daily hobbies track weeks on target, and an unfinished week never breaks the run.
 - Pause and resume hobbies. Paused hobbies keep their history but leave Today, widgets and reminders.
 - Insights tab with weekly and monthly totals, 30-day consistency against goals, strongest weekday, a 12-week rhythm and per-hobby progress.
@@ -15,6 +19,7 @@
 - Database schema v6 (`weekly_goal`, `archived`); JSON backup format v5 and Excel `weekly_goal`/`archived` columns. Older backups restore as daily, unpaused hobbies.
 
 ### Fixed
+- Singular copy for one session and one week on target.
 - Garbled punctuation (`â€¦`, `Â·`) on the hobby detail and editor screens.
 
 ## v2.0.0 (build 2000) — Journal UI refresh

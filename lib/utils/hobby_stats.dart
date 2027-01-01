@@ -135,4 +135,18 @@ class HobbyStats {
     }
     return best;
   }
+
+  /// Consecutive days up to today (or yesterday, if today isn't logged yet).
+  static int currentStreak(Set<String> keys, {DateTime? now}) {
+    final today = AppDate.dateOnly(now ?? DateTime.now());
+    var cursor = keys.contains(AppDate.storageKey(today))
+        ? today
+        : DateTime(today.year, today.month, today.day - 1);
+    var streak = 0;
+    while (keys.contains(AppDate.storageKey(cursor))) {
+      streak++;
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+    }
+    return streak;
+  }
 }

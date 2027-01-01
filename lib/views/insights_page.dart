@@ -5,6 +5,7 @@ import '../controllers/hobby_controller.dart';
 import '../utils/app_date.dart';
 import '../utils/hobby_stats.dart';
 import '../widgets/journal.dart';
+import '../widgets/motion.dart';
 
 /// A gentle look back: totals, consistency against each hobby's own goal,
 /// the best day of the week and a 12-week rhythm.
@@ -102,8 +103,11 @@ class InsightsPage extends GetView<HobbyController> {
             ),
           ),
           const SizedBox(height: 16),
-          for (final summary in active) ...[
-            _HobbyProgress(summary: summary, today: today),
+          for (final (i, summary) in active.indexed) ...[
+            FadeSlideIn(
+              index: i,
+              child: _HobbyProgress(summary: summary, today: today),
+            ),
             const SizedBox(height: 20),
           ],
           const JournalHeading('Days of the week'),
@@ -129,9 +133,14 @@ class _HobbyProgress extends StatelessWidget {
     final done = HobbyStats.completionsBetween(keys, from, today);
     final expected = HobbyStats.expectedDays(hobby.weeklyGoal, 30).round();
     final share = HobbyStats.consistency(keys, hobby.weeklyGoal);
+    final weeks = HobbyStats.weeksOnTarget(
+      keys,
+      hobby.weeklyGoal,
+      since: hobby.createdAt,
+    );
     final run = hobby.isDaily
         ? '${summary.insight.currentStreak}-day streak'
-        : '${HobbyStats.weeksOnTarget(keys, hobby.weeklyGoal, since: hobby.createdAt)} weeks on target';
+        : '$weeks ${weeks == 1 ? 'week' : 'weeks'} on target';
     return Semantics(
       label:
           '${hobby.name}: $done of about $expected sessions in 30 days, $run',
@@ -155,11 +164,16 @@ class _HobbyProgress extends StatelessWidget {
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: share,
-              minHeight: 8,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              color: theme.colorScheme.primary,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: share),
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                color: theme.colorScheme.primary,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -207,16 +221,25 @@ class _WeeklyBars extends StatelessWidget {
                         style: theme.textTheme.labelSmall,
                       ),
                       const SizedBox(height: 4),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        height: peak == 0 ? 4 : 4 + (totals[i] / peak) * 112,
-                        decoration: BoxDecoration(
-                          color: i == totals.length - 1
-                              ? scheme.secondary
-                              : totals[i] == 0
-                              ? scheme.surfaceContainerHighest
-                              : scheme.primary,
-                          borderRadius: BorderRadius.circular(6),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          begin: 0,
+                          end: peak == 0 ? 0 : totals[i] / peak,
+                        ),
+                        duration: Duration(milliseconds: 500 + 45 * i),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, f, child) =>
+                            SizedBox(height: 4 + f * 112, child: child),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: i == totals.length - 1
+                                ? scheme.secondary
+                                : totals[i] == 0
+                                ? scheme.surfaceContainerHighest
+                                : scheme.primary,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const SizedBox.expand(),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -268,18 +291,25 @@ class _WeekdayBars extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, constraints) => Align(
                         alignment: Alignment.centerLeft,
-                        child: Container(
-                          height: 14,
-                          width: peak == 0
-                              ? 4
-                              : 4 +
-                                    (counts[i] / peak) *
-                                        (constraints.maxWidth - 4),
-                          decoration: BoxDecoration(
-                            color: counts[i] == peak && peak > 0
-                                ? scheme.secondary
-                                : scheme.primary,
-                            borderRadius: BorderRadius.circular(99),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            begin: 0,
+                            end: peak == 0 ? 0 : counts[i] / peak,
+                          ),
+                          duration: Duration(milliseconds: 500 + 60 * i),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, f, child) => SizedBox(
+                            height: 14,
+                            width: 4 + f * (constraints.maxWidth - 4),
+                            child: child,
+                          ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: counts[i] == peak && peak > 0
+                                  ? scheme.secondary
+                                  : scheme.primary,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
                           ),
                         ),
                       ),

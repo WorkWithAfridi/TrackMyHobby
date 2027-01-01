@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/motion.dart';
+
 class ThemePalette {
   const ThemePalette({
     required this.id,
@@ -137,6 +139,15 @@ class SettingsController extends GetxController {
           ),
         );
     return ThemeData(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: JournalPageTransitionsBuilder(),
+          TargetPlatform.iOS: JournalPageTransitionsBuilder(),
+          TargetPlatform.windows: JournalPageTransitionsBuilder(),
+          TargetPlatform.macOS: JournalPageTransitionsBuilder(),
+          TargetPlatform.linux: JournalPageTransitionsBuilder(),
+        },
+      ),
       useMaterial3: true,
       colorScheme: scheme,
       textTheme: text,

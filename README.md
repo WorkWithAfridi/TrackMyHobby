@@ -6,14 +6,19 @@ Instead of trying to be a bloated productivity system, the app focuses on one th
 
 ## App preview
 
-![Track My Hobby feature graphic with a monthly dot calendar](docs/play-store/feature-graphic-1024x500.png)
+![Track My Hobby: make time for what you love](docs/play-store/feature-graphic-1024x500.png)
 
 <p>
-  <img src="docs/play-store/01-today.png" alt="Dashboard and daily hobby check-ins" width="180">
-  <img src="docs/play-store/02-month-calendar.png" alt="Monthly dot calendar for Reading" width="180">
-  <img src="docs/play-store/03-reflection.png" alt="A saved reflection in the daily log editor" width="180">
-  <img src="docs/play-store/04-reminders.png" alt="A hobby reminder set to 8:00 PM" width="180">
-  <img src="docs/play-store/05-home-screen-widgets.png" alt="Month calendar and All hobbies Android widgets" width="180">
+  <img src="docs/play-store/01-today.png" alt="Today screen with one-tap hobby check-ins and weekly dots" width="180">
+  <img src="docs/play-store/02-celebrate.png" alt="Confetti burst and a weekly goal message after checking off Guitar" width="180">
+  <img src="docs/play-store/03-rhythm.png" alt="Reading detail in dark mode with streaks and a month dot calendar" width="180">
+  <img src="docs/play-store/04-weekly-goals.png" alt="Hobby editor with weekly goal choices from 1x to daily" width="180">
+</p>
+<p>
+  <img src="docs/play-store/05-insights.png" alt="Insights with 12 weeks of sessions and strongest weekday" width="180">
+  <img src="docs/play-store/06-journal.png" alt="Journal of reflections grouped by month with search and filters" width="180">
+  <img src="docs/play-store/07-widgets.png" alt="Month calendar and All hobbies Android home screen widgets" width="180">
+  <img src="docs/play-store/08-private.png" alt="Settings with local JSON and Excel backup and restore" width="180">
 </p>
 
 ## Why This App Exists
@@ -36,6 +41,8 @@ A lot of habit apps feel either too clinical or too demanding. Track My Hobby is
 - Set a weekly goal per hobby (1–6 days a week, or daily); rest days never break a weekly run.
 - Pause a hobby to rest it without losing history, then resume it any time.
 - Insights: weekly and monthly totals, consistency against goals, best weekday and a 12-week rhythm.
+- Gentle celebrations: a confetti burst and a short message for streak and session milestones or a weekly goal met.
+- Fluid motion throughout (staggered lists, animated charts and check-offs) that respects the system reduce-motion setting.
 - Journal: search every reflection across all hobbies.
 - Open any hobby to see richer detail and historical progress.
 - Tap days in the yearly heatmap to backfill or correct progress.

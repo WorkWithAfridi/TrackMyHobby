@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/hobby_controller.dart';
 import '../models/hobby_log_entry.dart';
 import '../utils/app_date.dart';
+import '../widgets/motion.dart';
 import 'log_entry_editor_page.dart';
 
 /// Every reflection across all hobbies, newest first, with search.
@@ -115,6 +116,7 @@ class _JournalPageState extends State<JournalPage> {
       }
 
       String? lastMonth;
+      var shown = 0;
       for (final entry in entries) {
         final date = entry.date;
         final month = AppDate.monthYearLabel(date.year, date.month);
@@ -132,24 +134,28 @@ class _JournalPageState extends State<JournalPage> {
         }
         final hobbyName = names[entry.hobbyId] ?? '';
         children.add(
-          Column(
-            children: [
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                title: Text(
-                  '$hobbyName · ${AppDate.prettyLabel(date)}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          FadeSlideIn(
+            key: ValueKey('${entry.hobbyId}-${entry.dateKey}'),
+            index: shown++,
+            child: Column(
+              children: [
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  title: Text(
+                    '$hobbyName · ${AppDate.prettyLabel(date)}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(entry.note, style: theme.textTheme.bodyLarge),
+                  ),
+                  onTap: () => _edit(entry, hobbyName),
                 ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(entry.note, style: theme.textTheme.bodyLarge),
-                ),
-                onTap: () => _edit(entry, hobbyName),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       }

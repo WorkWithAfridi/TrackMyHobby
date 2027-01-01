@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../utils/app_date.dart';
 import '../utils/hobby_stats.dart';
+import 'motion.dart';
 
 class DateMasthead extends StatelessWidget {
   const DateMasthead({super.key, required this.date, this.large = false});
@@ -159,7 +162,9 @@ class WeekStrip extends StatelessWidget {
     required bool completed,
     required bool isToday,
     required bool future,
-  }) => Container(
+  }) => AnimatedContainer(
+    duration: const Duration(milliseconds: 320),
+    curve: Curves.easeOutBack,
     width: dotSize,
     height: dotSize,
     decoration: BoxDecoration(
@@ -197,7 +202,10 @@ class StatFigure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          JournalNumeral(value, size: 40),
+          CountUpText(
+            value,
+            builder: (context, text) => JournalNumeral(text, size: 40),
+          ),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -210,8 +218,9 @@ class StatFigure extends StatelessWidget {
   }
 }
 
-/// A large round one-tap check for logging today.
-class CheckCircleButton extends StatelessWidget {
+/// A large round one-tap check for logging today. Pops with a spring and
+/// sends out an accent ring when it becomes done.
+class CheckCircleButton extends StatefulWidget {
   const CheckCircleButton({
     super.key,
     required this.done,
@@ -224,33 +233,98 @@ class CheckCircleButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
+  State<CheckCircleButton> createState() => _CheckCircleButtonState();
+}
+
+class _CheckCircleButtonState extends State<CheckCircleButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(CheckCircleButton old) {
+    super.didUpdateWidget(old);
+    if (!old.done && widget.done && !reduceMotion(context)) {
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final done = widget.done;
     return Semantics(
       container: true,
       button: true,
       checked: done,
-      label: done ? '$label done today' : 'Mark $label done today',
+      label: done
+          ? '${widget.label} done today'
+          : 'Mark ${widget.label} done today',
       excludeSemantics: true,
       child: InkResponse(
-        onTap: onPressed,
+        onTap: widget.onPressed,
         radius: 28,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: done ? scheme.primary : Colors.transparent,
-            border: Border.all(
-              color: done ? scheme.primary : scheme.outline,
-              width: 2,
+        child: SizedBox.square(
+          dimension: 48,
+          child: AnimatedBuilder(
+            animation: _pop,
+            builder: (context, child) {
+              final t = _pop.value;
+              final scale = 1 + 0.18 * math.sin(t * math.pi) * (1 - t * 0.5);
+              return Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  if (t < 1)
+                    Container(
+                      width: 48 + 36 * Curves.easeOut.transform(t),
+                      height: 48 + 36 * Curves.easeOut.transform(t),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: scheme.secondary.withValues(alpha: 1 - t),
+                          width: 3 * (1 - t) + 0.5,
+                        ),
+                      ),
+                    ),
+                  Transform.scale(scale: scale, child: child),
+                ],
+              );
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? scheme.primary : Colors.transparent,
+                border: Border.all(
+                  color: done ? scheme.primary : scheme.outline,
+                  width: 2,
+                ),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: Icon(
+                  Icons.check,
+                  key: ValueKey(done),
+                  size: 24,
+                  color: done ? scheme.onPrimary : scheme.outlineVariant,
+                ),
+              ),
             ),
-          ),
-          child: Icon(
-            Icons.check,
-            size: 24,
-            color: done ? scheme.onPrimary : scheme.outlineVariant,
           ),
         ),
       ),
